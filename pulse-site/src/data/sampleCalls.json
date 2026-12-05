@@ -1,0 +1,245 @@
+[
+  {
+    "id": "real-estate",
+    "title": "Real estate lead",
+    "industry": "Real estate",
+    "kind": "Outbound · new enquiry",
+    "agent": {
+      "name": "Priya",
+      "speaker": "priya"
+    },
+    "caller": {
+      "name": "Rahul",
+      "speaker": "rahul"
+    },
+    "business": "Sunrise Homes",
+    "outcome": "Booked",
+    "score": 86,
+    "summary": "Rahul wants a 3 BHK near Whitefield for about 1.2 crore, moving in 6 months. Site visit booked for Saturday 11 am. Brochure sent on WhatsApp.",
+    "turns": [
+      {
+        "role": "agent",
+        "text": "Hi Rahul, this is Priya from Sunrise Homes. You asked about our Whitefield project a few minutes ago. Is now a good time?",
+        "note": "Calls within a minute of the form, while interest is high",
+        "start": 0.4,
+        "end": 7.45
+      },
+      {
+        "role": "caller",
+        "text": "Yes, sure. I wanted to know about the three bedroom flats.",
+        "start": 7.85,
+        "end": 12.29
+      },
+      {
+        "role": "agent",
+        "text": "Great choice. Our three bedroom homes start at one crore ten lakh. May I ask your budget and when you are planning to move?",
+        "note": "Answers from the price list, then qualifies: budget and timeline",
+        "start": 12.84,
+        "end": 21.58
+      },
+      {
+        "role": "caller",
+        "text": "Around one point two crore. Maybe in six months. But honestly, the price feels a little high.",
+        "start": 21.98,
+        "end": 27.49
+      },
+      {
+        "role": "agent",
+        "text": "I understand. This month there is no floor rise charge, and the bank offers are pre-approved, which saves around four lakh. Would it help to see the flat in person?",
+        "note": "Handles the price objection with a real offer, no pressure",
+        "start": 28.04,
+        "end": 38.08
+      },
+      {
+        "role": "caller",
+        "text": "Okay, that sounds better. I can come this weekend.",
+        "start": 38.48,
+        "end": 41.14
+      },
+      {
+        "role": "agent",
+        "text": "Perfect. I have Saturday at eleven or Sunday at four. Which works for you?",
+        "note": "Offers two clear time slots",
+        "start": 41.69,
+        "end": 46.54
+      },
+      {
+        "role": "caller",
+        "text": "Saturday at eleven is good.",
+        "start": 46.94,
+        "end": 49.14
+      },
+      {
+        "role": "agent",
+        "text": "Done. Your site visit is booked for Saturday at eleven. I am sending the brochure and location on WhatsApp now. Thank you, Rahul!",
+        "note": "Books the visit, sends WhatsApp and updates the CRM",
+        "start": 49.69,
+        "end": 58.44
+      }
+    ],
+    "duration": 59.04,
+    "audio": "/samples/real-estate.mp3"
+  },
+  {
+    "id": "admissions",
+    "title": "College admissions",
+    "industry": "Education",
+    "kind": "Outbound · follow-up",
+    "agent": {
+      "name": "Aditya",
+      "speaker": "aditya"
+    },
+    "caller": {
+      "name": "Kavya",
+      "speaker": "kavya"
+    },
+    "business": "Northfield Institute",
+    "outcome": "Qualified",
+    "score": 74,
+    "summary": "Kavya finished class 12 with 88% and is choosing between data science and business. Interested in the scholarship. Counselling call booked for tomorrow 5 pm with her father.",
+    "turns": [
+      {
+        "role": "agent",
+        "text": "Hello Kavya, this is Aditya from Northfield Institute. You downloaded our course guide yesterday. Do you have two minutes?",
+        "note": "Follows up on a lead that went quiet",
+        "start": 0.4,
+        "end": 7.44
+      },
+      {
+        "role": "caller",
+        "text": "Hi. Yes, I am still deciding between data science and business.",
+        "start": 7.84,
+        "end": 11.63
+      },
+      {
+        "role": "agent",
+        "text": "That is a common choice. Do you enjoy working with numbers and coding, or more with people and planning?",
+        "note": "Asks a simple question to understand her interest",
+        "start": 12.18,
+        "end": 18.42
+      },
+      {
+        "role": "caller",
+        "text": "I like numbers, but I am worried about the fees.",
+        "start": 18.82,
+        "end": 22.04
+      },
+      {
+        "role": "agent",
+        "text": "That makes sense. With eighty percent or more in class twelve, you can get up to thirty percent scholarship. What was your score?",
+        "note": "Turns the fee worry into a scholarship offer",
+        "start": 22.59,
+        "end": 29.32
+      },
+      {
+        "role": "caller",
+        "text": "I got eighty eight percent.",
+        "start": 29.72,
+        "end": 31.06
+      },
+      {
+        "role": "agent",
+        "text": "Then you are eligible. Our counsellor can go through the scholarship with you and your parents. Is tomorrow at five in the evening okay?",
+        "note": "Qualifies the lead and books the next step",
+        "start": 31.61,
+        "end": 39.46
+      },
+      {
+        "role": "caller",
+        "text": "Yes, my father can join at five.",
+        "start": 39.86,
+        "end": 42.44
+      },
+      {
+        "role": "agent",
+        "text": "Wonderful. You will get a confirmation on WhatsApp with the meeting link. All the best, Kavya!",
+        "note": "Confirms, sends details and marks the lead as qualified",
+        "start": 42.99,
+        "end": 48.5
+      }
+    ],
+    "duration": 49.1,
+    "audio": "/samples/admissions.mp3"
+  },
+  {
+    "id": "clinic",
+    "title": "Clinic appointment",
+    "industry": "Healthcare",
+    "kind": "Inbound · patient call",
+    "agent": {
+      "name": "Neha",
+      "speaker": "neha"
+    },
+    "caller": {
+      "name": "Amit",
+      "speaker": "amit"
+    },
+    "business": "CareFirst Dental",
+    "outcome": "Booked",
+    "score": 81,
+    "summary": "Amit has had tooth pain for two days. No swelling or fever. Booked with Dr. Mehta today at 6:30 pm. Consultation fee of 500 rupees shared.",
+    "turns": [
+      {
+        "role": "agent",
+        "text": "Thank you for calling CareFirst Dental, this is Neha. How can I help you today?",
+        "note": "Answers on the first ring, day or night",
+        "start": 0.4,
+        "end": 5.91
+      },
+      {
+        "role": "caller",
+        "text": "Hi, I have had a toothache for two days. Can I see a doctor today?",
+        "start": 6.31,
+        "end": 10.77
+      },
+      {
+        "role": "agent",
+        "text": "I am sorry to hear that. Is there any swelling, or do you have a fever?",
+        "note": "Checks for urgent signs before booking",
+        "start": 11.32,
+        "end": 16.59
+      },
+      {
+        "role": "caller",
+        "text": "No swelling, just pain when I eat.",
+        "start": 16.99,
+        "end": 19.71
+      },
+      {
+        "role": "agent",
+        "text": "Okay. Doctor Mehta has a slot today at six thirty in the evening. The consultation fee is five hundred rupees. Shall I book it?",
+        "note": "Finds the next free slot and shares the fee",
+        "start": 20.26,
+        "end": 30.48
+      },
+      {
+        "role": "caller",
+        "text": "Yes, please book it.",
+        "start": 30.88,
+        "end": 32.49
+      },
+      {
+        "role": "agent",
+        "text": "May I have your full name?",
+        "note": "Collects only what the booking needs",
+        "start": 33.04,
+        "end": 34.73
+      },
+      {
+        "role": "caller",
+        "text": "Amit Verma.",
+        "start": 35.13,
+        "end": 36.11
+      },
+      {
+        "role": "agent",
+        "text": "Thank you, Amit. You are booked with Doctor Mehta today at six thirty. You will get a reminder on WhatsApp an hour before. Take care!",
+        "note": "Books, sends a reminder and logs the call",
+        "start": 36.66,
+        "end": 46.45
+      }
+    ],
+    "duration": 47.05,
+    "audio": "/samples/clinic.mp3"
+  }
+]

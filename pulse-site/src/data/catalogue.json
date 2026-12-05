@@ -1,0 +1,1332 @@
+{
+ "source": "https://getpros.ai/services",
+ "verified_on": "2026-11-22",
+ "currency": "USD",
+ "nature": "AI-generated estimate ranges, not quotes. The pro's confirmed price is final.",
+ "service_count": 226,
+ "category_count": 32,
+ "categories": [
+  {
+   "id": 1,
+   "category": "Plumbing",
+   "services": [
+    {
+     "name": "Drain Clearing",
+     "low": 120,
+     "high": 320
+    },
+    {
+     "name": "Faucet Replacement",
+     "low": 130,
+     "high": 350
+    },
+    {
+     "name": "Toilet Repair",
+     "low": 110,
+     "high": 380
+    },
+    {
+     "name": "Garbage Disposal Repair",
+     "low": 120,
+     "high": 320
+    },
+    {
+     "name": "Water Heater Repair & Install",
+     "low": 180,
+     "high": 2200
+    },
+    {
+     "name": "Leak Detection",
+     "low": 140,
+     "high": 450
+    },
+    {
+     "name": "Pipe Repair & Repiping",
+     "low": 200,
+     "high": 2500
+    },
+    {
+     "name": "Shower & Tub Plumbing",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "Sump Pump Service",
+     "low": 220,
+     "high": 900
+    },
+    {
+     "name": "Water Filtration & Softeners",
+     "low": 350,
+     "high": 2500
+    },
+    {
+     "name": "Sewer Line Camera Inspection",
+     "low": 150,
+     "high": 500
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "category": "Electrical",
+   "services": [
+    {
+     "name": "Light Fixture Installation",
+     "low": 110,
+     "high": 420
+    },
+    {
+     "name": "Ceiling Fan Installation",
+     "low": 130,
+     "high": 400
+    },
+    {
+     "name": "Outlet & Switch Troubleshooting",
+     "low": 95,
+     "high": 350
+    },
+    {
+     "name": "Electrical Panel Upgrade",
+     "low": 1200,
+     "high": 4200
+    },
+    {
+     "name": "EV Charger Installation",
+     "low": 550,
+     "high": 1800
+    },
+    {
+     "name": "Recessed & Under-Cabinet Lighting",
+     "low": 300,
+     "high": 1600
+    },
+    {
+     "name": "Outdoor & Landscape Lighting",
+     "low": 250,
+     "high": 1500
+    },
+    {
+     "name": "Backup Generator Setup",
+     "low": 800,
+     "high": 6000
+    },
+    {
+     "name": "Electrical Safety Inspection",
+     "low": 130,
+     "high": 380
+    },
+    {
+     "name": "Whole-Home Surge Protector Installation",
+     "low": 250,
+     "high": 750
+    },
+    {
+     "name": "Smoke & CO Detector Installation",
+     "low": 90,
+     "high": 400
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "category": "Heating & Cooling",
+   "services": [
+    {
+     "name": "AC Repair",
+     "low": 140,
+     "high": 900
+    },
+    {
+     "name": "AC Tune-Up",
+     "low": 90,
+     "high": 220
+    },
+    {
+     "name": "Furnace & Heating Repair",
+     "low": 150,
+     "high": 950
+    },
+    {
+     "name": "Thermostat Installation",
+     "low": 110,
+     "high": 350
+    },
+    {
+     "name": "Duct Cleaning & Sealing",
+     "low": 300,
+     "high": 900
+    },
+    {
+     "name": "Mini-Split Installation",
+     "low": 1800,
+     "high": 5500
+    },
+    {
+     "name": "Air Quality & Filtration",
+     "low": 180,
+     "high": 1200
+    },
+    {
+     "name": "Heat Pump Repair & Service",
+     "low": 150,
+     "high": 1100
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "category": "Appliance Service",
+   "services": [
+    {
+     "name": "Refrigerator Repair",
+     "low": 140,
+     "high": 650
+    },
+    {
+     "name": "Washer Repair",
+     "low": 130,
+     "high": 550
+    },
+    {
+     "name": "Dryer Repair & Vent Cleaning",
+     "low": 130,
+     "high": 500
+    },
+    {
+     "name": "Dishwasher Repair & Install",
+     "low": 130,
+     "high": 600
+    },
+    {
+     "name": "Oven & Range Repair",
+     "low": 140,
+     "high": 700
+    },
+    {
+     "name": "Microwave Repair & Install",
+     "low": 120,
+     "high": 480
+    },
+    {
+     "name": "TV & Screen Repair",
+     "low": 120,
+     "high": 550
+    },
+    {
+     "name": "TV Setup & Troubleshooting",
+     "low": 90,
+     "high": 280
+    },
+    {
+     "name": "Appliance Installation",
+     "low": 90,
+     "high": 350
+    },
+    {
+     "name": "Appliance Diagnosis Visit",
+     "low": 79,
+     "high": 160
+    },
+    {
+     "name": "Ice Maker Repair",
+     "low": 110,
+     "high": 400
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "category": "Home Cleaning",
+   "services": [
+    {
+     "name": "Standard House Cleaning",
+     "low": 110,
+     "high": 260
+    },
+    {
+     "name": "Deep Cleaning",
+     "low": 190,
+     "high": 480
+    },
+    {
+     "name": "Move-In / Move-Out Cleaning",
+     "low": 220,
+     "high": 600
+    },
+    {
+     "name": "Bathroom Deep Cleaning",
+     "low": 90,
+     "high": 260
+    },
+    {
+     "name": "Kitchen Deep Cleaning",
+     "low": 110,
+     "high": 320
+    },
+    {
+     "name": "Post-Construction Cleaning",
+     "low": 300,
+     "high": 900
+    },
+    {
+     "name": "Recurring Cleaning Plan",
+     "low": 90,
+     "high": 220
+    },
+    {
+     "name": "Vacation Rental / Airbnb Cleaning",
+     "low": 90,
+     "high": 280
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "category": "Carpet & Upholstery Cleaning",
+   "services": [
+    {
+     "name": "Carpet Cleaning",
+     "low": 120,
+     "high": 400
+    },
+    {
+     "name": "Upholstery Cleaning",
+     "low": 110,
+     "high": 350
+    },
+    {
+     "name": "Stain & Odor Removal",
+     "low": 90,
+     "high": 300
+    },
+    {
+     "name": "Area Rug Cleaning",
+     "low": 90,
+     "high": 380
+    },
+    {
+     "name": "Mattress Cleaning",
+     "low": 80,
+     "high": 220
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "category": "Handyman",
+   "services": [
+    {
+     "name": "General Handyman (hourly)",
+     "low": 75,
+     "high": 130
+    },
+    {
+     "name": "Door Repair & Alignment",
+     "low": 95,
+     "high": 320
+    },
+    {
+     "name": "Cabinet Repair & Adjustment",
+     "low": 100,
+     "high": 400
+    },
+    {
+     "name": "Caulking & Sealing",
+     "low": 90,
+     "high": 280
+    },
+    {
+     "name": "Weatherstripping & Draft Sealing",
+     "low": 90,
+     "high": 350
+    },
+    {
+     "name": "Childproofing & Safety Installs",
+     "low": 90,
+     "high": 300
+    },
+    {
+     "name": "Small Repairs & Odd Jobs",
+     "low": 80,
+     "high": 250
+    },
+    {
+     "name": "Mailbox Installation & Repair",
+     "low": 90,
+     "high": 350
+    },
+    {
+     "name": "Grab Bar & Accessibility Installation",
+     "low": 100,
+     "high": 450
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "category": "Mounting & Installation",
+   "services": [
+    {
+     "name": "TV Mounting",
+     "low": 100,
+     "high": 350
+    },
+    {
+     "name": "Shelf Installation",
+     "low": 85,
+     "high": 300
+    },
+    {
+     "name": "Mirror Hanging",
+     "low": 85,
+     "high": 280
+    },
+    {
+     "name": "Art & Gallery Wall Hanging",
+     "low": 85,
+     "high": 320
+    },
+    {
+     "name": "Curtain Rod Installation",
+     "low": 85,
+     "high": 280
+    },
+    {
+     "name": "Blind & Shade Installation",
+     "low": 90,
+     "high": 400
+    },
+    {
+     "name": "Closet System Installation",
+     "low": 150,
+     "high": 800
+    },
+    {
+     "name": "Furniture Anchoring",
+     "low": 75,
+     "high": 200
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "category": "Furniture Services",
+   "services": [
+    {
+     "name": "Furniture Assembly",
+     "low": 70,
+     "high": 300
+    },
+    {
+     "name": "Sofa & Chair Repair",
+     "low": 140,
+     "high": 700
+    },
+    {
+     "name": "Cushion & Foam Replacement",
+     "low": 120,
+     "high": 650
+    },
+    {
+     "name": "Upholstery Repair & Reupholstery",
+     "low": 200,
+     "high": 1800
+    },
+    {
+     "name": "Recliner Mechanism Repair",
+     "low": 120,
+     "high": 500
+    },
+    {
+     "name": "Wood Furniture Repair",
+     "low": 110,
+     "high": 600
+    },
+    {
+     "name": "Furniture Disassembly & Moving Prep",
+     "low": 80,
+     "high": 320
+    },
+    {
+     "name": "Exercise Equipment Assembly",
+     "low": 100,
+     "high": 350
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "category": "Painting",
+   "services": [
+    {
+     "name": "Interior Painting",
+     "low": 350,
+     "high": 2500
+    },
+    {
+     "name": "Exterior Painting",
+     "low": 1200,
+     "high": 7000
+    },
+    {
+     "name": "Accent Wall & Feature Finish",
+     "low": 180,
+     "high": 900
+    },
+    {
+     "name": "Cabinet Painting & Refinishing",
+     "low": 900,
+     "high": 4500
+    },
+    {
+     "name": "Trim & Door Painting",
+     "low": 200,
+     "high": 1200
+    },
+    {
+     "name": "Touch-Up Painting",
+     "low": 120,
+     "high": 400
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "category": "Walls & Drywall",
+   "services": [
+    {
+     "name": "Drywall Patch & Hole Repair",
+     "low": 110,
+     "high": 500
+    },
+    {
+     "name": "Texture Matching",
+     "low": 150,
+     "high": 600
+    },
+    {
+     "name": "Water-Damaged Drywall Repair",
+     "low": 200,
+     "high": 900
+    },
+    {
+     "name": "Wallpaper Installation",
+     "low": 300,
+     "high": 1800
+    },
+    {
+     "name": "Wallpaper Removal",
+     "low": 250,
+     "high": 1200
+    },
+    {
+     "name": "Paneling, Wainscoting & Trim",
+     "low": 400,
+     "high": 2500
+    },
+    {
+     "name": "Popcorn Ceiling Removal",
+     "low": 400,
+     "high": 2500
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "category": "Tile & Grout",
+   "services": [
+    {
+     "name": "Tile Repair & Replacement",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "Grout Cleaning & Sealing",
+     "low": 150,
+     "high": 500
+    },
+    {
+     "name": "Regrouting",
+     "low": 250,
+     "high": 900
+    },
+    {
+     "name": "Backsplash Installation",
+     "low": 400,
+     "high": 1600
+    },
+    {
+     "name": "Shower & Bath Tile Installation",
+     "low": 900,
+     "high": 5000
+    },
+    {
+     "name": "Floor Tile Installation",
+     "low": 800,
+     "high": 5000
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "category": "Flooring",
+   "services": [
+    {
+     "name": "Vinyl Plank & Laminate Installation",
+     "low": 700,
+     "high": 4500
+    },
+    {
+     "name": "Hardwood Installation",
+     "low": 1500,
+     "high": 9000
+    },
+    {
+     "name": "Hardwood Refinishing",
+     "low": 900,
+     "high": 4000
+    },
+    {
+     "name": "Floor Repair",
+     "low": 180,
+     "high": 900
+    },
+    {
+     "name": "Carpet Installation",
+     "low": 500,
+     "high": 3000
+    },
+    {
+     "name": "Baseboard & Molding Installation",
+     "low": 250,
+     "high": 1500
+    },
+    {
+     "name": "Subfloor Repair & Floor Leveling",
+     "low": 300,
+     "high": 2500
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "category": "Doors, Windows & Coverings",
+   "services": [
+    {
+     "name": "Interior Door Installation",
+     "low": 180,
+     "high": 700
+    },
+    {
+     "name": "Exterior Door Installation",
+     "low": 400,
+     "high": 2200
+    },
+    {
+     "name": "Screen Repair & Replacement",
+     "low": 70,
+     "high": 300
+    },
+    {
+     "name": "Window Repair",
+     "low": 150,
+     "high": 900
+    },
+    {
+     "name": "Blinds & Shades Fitting",
+     "low": 90,
+     "high": 500
+    },
+    {
+     "name": "Curtain Track & Drapery Installation",
+     "low": 100,
+     "high": 450
+    },
+    {
+     "name": "Door & Window Sealing",
+     "low": 90,
+     "high": 400
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "category": "Smart Home & Tech",
+   "services": [
+    {
+     "name": "Smart Doorbell Installation",
+     "low": 110,
+     "high": 350
+    },
+    {
+     "name": "Security Camera Installation",
+     "low": 200,
+     "high": 1500
+    },
+    {
+     "name": "Smart Lock Installation",
+     "low": 100,
+     "high": 400
+    },
+    {
+     "name": "Smart Thermostat Setup",
+     "low": 110,
+     "high": 350
+    },
+    {
+     "name": "Wi-Fi & Mesh Network Setup",
+     "low": 120,
+     "high": 600
+    },
+    {
+     "name": "Home Theater & Sound Setup",
+     "low": 200,
+     "high": 1500
+    },
+    {
+     "name": "Smart Lighting & Automation",
+     "low": 150,
+     "high": 900
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "category": "Moving & Heavy Lifting",
+   "services": [
+    {
+     "name": "Local Moving Help",
+     "low": 250,
+     "high": 1400
+    },
+    {
+     "name": "Loading & Unloading",
+     "low": 120,
+     "high": 600
+    },
+    {
+     "name": "Packing & Unpacking",
+     "low": 150,
+     "high": 900
+    },
+    {
+     "name": "Heavy Item Moving",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "In-Home Furniture Rearranging",
+     "low": 90,
+     "high": 350
+    },
+    {
+     "name": "Storage Unit Runs",
+     "low": 120,
+     "high": 600
+    },
+    {
+     "name": "Office & Small-Business Moving",
+     "low": 400,
+     "high": 2500
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "category": "Junk Removal & Hauling",
+   "services": [
+    {
+     "name": "Single Item Removal",
+     "low": 80,
+     "high": 250
+    },
+    {
+     "name": "Full Junk Removal",
+     "low": 200,
+     "high": 800
+    },
+    {
+     "name": "Garage & Basement Cleanout",
+     "low": 250,
+     "high": 900
+    },
+    {
+     "name": "Appliance & E-Waste Disposal",
+     "low": 90,
+     "high": 300
+    },
+    {
+     "name": "Yard Debris Hauling",
+     "low": 120,
+     "high": 500
+    },
+    {
+     "name": "Construction Debris Removal",
+     "low": 200,
+     "high": 900
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "category": "Lawn & Outdoor",
+   "services": [
+    {
+     "name": "Lawn Mowing & Edging",
+     "low": 45,
+     "high": 150
+    },
+    {
+     "name": "Hedge & Shrub Trimming",
+     "low": 90,
+     "high": 400
+    },
+    {
+     "name": "Yard Cleanup",
+     "low": 120,
+     "high": 600
+    },
+    {
+     "name": "Weed Control & Fertilization",
+     "low": 60,
+     "high": 250
+    },
+    {
+     "name": "Mulching & Planting",
+     "low": 150,
+     "high": 900
+    },
+    {
+     "name": "Sprinkler & Irrigation Service",
+     "low": 120,
+     "high": 700
+    },
+    {
+     "name": "Tree Trimming (small)",
+     "low": 150,
+     "high": 900
+    },
+    {
+     "name": "Sod & Lawn Installation",
+     "low": 500,
+     "high": 4000
+    },
+    {
+     "name": "Lawn Aeration & Overseeding",
+     "low": 120,
+     "high": 450
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "category": "Exterior Cleaning",
+   "services": [
+    {
+     "name": "Pressure Washing",
+     "low": 150,
+     "high": 650
+    },
+    {
+     "name": "Gutter Cleaning",
+     "low": 120,
+     "high": 400
+    },
+    {
+     "name": "Roof & Moss Treatment",
+     "low": 300,
+     "high": 1200
+    },
+    {
+     "name": "Window Washing",
+     "low": 120,
+     "high": 450
+    },
+    {
+     "name": "Deck Cleaning & Sealing",
+     "low": 300,
+     "high": 1500
+    },
+    {
+     "name": "Solar Panel Cleaning",
+     "low": 120,
+     "high": 400
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "category": "Fence, Deck & Patio",
+   "services": [
+    {
+     "name": "Fence Repair",
+     "low": 150,
+     "high": 900
+    },
+    {
+     "name": "Fence Installation",
+     "low": 1500,
+     "high": 9000
+    },
+    {
+     "name": "Deck Repair",
+     "low": 250,
+     "high": 2000
+    },
+    {
+     "name": "Patio & Paver Work",
+     "low": 800,
+     "high": 6000
+    },
+    {
+     "name": "Gate Installation & Adjustment",
+     "low": 150,
+     "high": 900
+    },
+    {
+     "name": "Shed Assembly",
+     "low": 300,
+     "high": 1600
+    },
+    {
+     "name": "Pergola & Gazebo Assembly",
+     "low": 300,
+     "high": 1500
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "category": "Garage & Doors",
+   "services": [
+    {
+     "name": "Garage Door Repair",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "Garage Opener Installation",
+     "low": 200,
+     "high": 700
+    },
+    {
+     "name": "Garage Storage & Organization",
+     "low": 250,
+     "high": 1500
+    },
+    {
+     "name": "Garage Floor Coating",
+     "low": 800,
+     "high": 4000
+    },
+    {
+     "name": "Garage Door Installation",
+     "low": 900,
+     "high": 4000
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "category": "Pest Control",
+   "services": [
+    {
+     "name": "General Pest Treatment",
+     "low": 120,
+     "high": 400
+    },
+    {
+     "name": "Rodent Control & Exclusion",
+     "low": 200,
+     "high": 900
+    },
+    {
+     "name": "Termite Inspection & Treatment",
+     "low": 150,
+     "high": 2500
+    },
+    {
+     "name": "Mosquito & Yard Treatment",
+     "low": 90,
+     "high": 400
+    },
+    {
+     "name": "Bed Bug Treatment",
+     "low": 400,
+     "high": 2500
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "category": "Locksmith & Access",
+   "services": [
+    {
+     "name": "Lockout Service",
+     "low": 90,
+     "high": 300
+    },
+    {
+     "name": "Rekey Locks",
+     "low": 90,
+     "high": 350
+    },
+    {
+     "name": "Deadbolt & Hardware Installation",
+     "low": 90,
+     "high": 400
+    },
+    {
+     "name": "Key Duplication & Replacement",
+     "low": 25,
+     "high": 120
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "category": "Roofing & Exterior",
+   "services": [
+    {
+     "name": "Roof Leak Repair",
+     "low": 250,
+     "high": 1500
+    },
+    {
+     "name": "Shingle Repair & Replacement",
+     "low": 300,
+     "high": 2500
+    },
+    {
+     "name": "Gutter Installation",
+     "low": 600,
+     "high": 3000
+    },
+    {
+     "name": "Siding Repair",
+     "low": 250,
+     "high": 2000
+    },
+    {
+     "name": "Roof Inspection",
+     "low": 120,
+     "high": 400
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "category": "Pool & Spa",
+   "services": [
+    {
+     "name": "Pool Cleaning & Maintenance",
+     "low": 100,
+     "high": 350
+    },
+    {
+     "name": "Pool Equipment Repair",
+     "low": 180,
+     "high": 1200
+    },
+    {
+     "name": "Pool Opening & Closing",
+     "low": 200,
+     "high": 700
+    },
+    {
+     "name": "Hot Tub & Spa Service",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "Pool Leak Detection",
+     "low": 200,
+     "high": 650
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "category": "Home Organization",
+   "services": [
+    {
+     "name": "Closet Organization",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "Kitchen & Pantry Organization",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "Home Office Setup",
+     "low": 120,
+     "high": 600
+    },
+    {
+     "name": "Decluttering Session",
+     "low": 100,
+     "high": 400
+    },
+    {
+     "name": "Move-In Organization",
+     "low": 200,
+     "high": 900
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "category": "Beauty at Home",
+   "services": [
+    {
+     "name": "Haircut & Styling",
+     "low": 45,
+     "high": 180
+    },
+    {
+     "name": "Blowout & Blow-Dry",
+     "low": 45,
+     "high": 140
+    },
+    {
+     "name": "Hair Color & Highlights",
+     "low": 90,
+     "high": 350
+    },
+    {
+     "name": "Hair Treatments",
+     "low": 60,
+     "high": 300
+    },
+    {
+     "name": "Makeup Application",
+     "low": 60,
+     "high": 250
+    },
+    {
+     "name": "Bridal & Event Beauty",
+     "low": 150,
+     "high": 900
+    },
+    {
+     "name": "Manicure",
+     "low": 35,
+     "high": 120
+    },
+    {
+     "name": "Pedicure",
+     "low": 45,
+     "high": 140
+    },
+    {
+     "name": "Nail Extensions & Refills",
+     "low": 55,
+     "high": 200
+    },
+    {
+     "name": "Men's Grooming",
+     "low": 35,
+     "high": 120
+    },
+    {
+     "name": "Beard Trim & Shaping",
+     "low": 25,
+     "high": 90
+    },
+    {
+     "name": "Barber Home Visit",
+     "low": 40,
+     "high": 150
+    },
+    {
+     "name": "Waxing & Hair Removal",
+     "low": 35,
+     "high": 200
+    },
+    {
+     "name": "Lash & Brow Services",
+     "low": 40,
+     "high": 220
+    },
+    {
+     "name": "Facial & Skincare",
+     "low": 70,
+     "high": 250
+    },
+    {
+     "name": "Massage Therapy",
+     "low": 90,
+     "high": 250
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "category": "Auto & Mobile Services",
+   "services": [
+    {
+     "name": "Mobile Car Detailing",
+     "low": 90,
+     "high": 400
+    },
+    {
+     "name": "Mobile Oil Change",
+     "low": 70,
+     "high": 180
+    },
+    {
+     "name": "Mobile Diagnostics",
+     "low": 80,
+     "high": 220
+    },
+    {
+     "name": "Battery Replacement",
+     "low": 120,
+     "high": 350
+    },
+    {
+     "name": "Mobile Brake Service",
+     "low": 200,
+     "high": 700
+    },
+    {
+     "name": "Tire Change & Rotation",
+     "low": 60,
+     "high": 250
+    },
+    {
+     "name": "Windshield Chip Repair",
+     "low": 70,
+     "high": 250
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "category": "Pet-Related Home Services",
+   "services": [
+    {
+     "name": "Pet Odor & Stain Treatment",
+     "low": 100,
+     "high": 400
+    },
+    {
+     "name": "Pet Door Installation",
+     "low": 150,
+     "high": 600
+    },
+    {
+     "name": "Yard Waste Removal (pets)",
+     "low": 20,
+     "high": 90
+    },
+    {
+     "name": "Mobile Pet Grooming",
+     "low": 60,
+     "high": 200
+    },
+    {
+     "name": "Pet Fencing & Gates",
+     "low": 200,
+     "high": 1200
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "category": "Seasonal Services",
+   "services": [
+    {
+     "name": "Holiday Light Installation",
+     "low": 200,
+     "high": 1200
+    },
+    {
+     "name": "Snow Removal",
+     "low": 60,
+     "high": 300
+    },
+    {
+     "name": "Home Winterization",
+     "low": 120,
+     "high": 600
+    },
+    {
+     "name": "Spring Yard Prep",
+     "low": 150,
+     "high": 700
+    },
+    {
+     "name": "Storm Prep & Cleanup",
+     "low": 150,
+     "high": 900
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "category": "Errands & Personal Assistance",
+   "services": [
+    {
+     "name": "Shopping & Pickup",
+     "low": 30,
+     "high": 120
+    },
+    {
+     "name": "Wait Service",
+     "low": 40,
+     "high": 150
+    },
+    {
+     "name": "Returns & Drop-Offs",
+     "low": 30,
+     "high": 120
+    },
+    {
+     "name": "Event Setup & Teardown",
+     "low": 100,
+     "high": 600
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "category": "Emergency Home Services",
+   "services": [
+    {
+     "name": "Burst Pipe & Flooding",
+     "low": 250,
+     "high": 2500
+    },
+    {
+     "name": "Power Loss & Electrical Emergency",
+     "low": 180,
+     "high": 1200
+    },
+    {
+     "name": "No Heat / No AC",
+     "low": 180,
+     "high": 1200
+    },
+    {
+     "name": "Emergency Lockout",
+     "low": 90,
+     "high": 350
+    },
+    {
+     "name": "Water Damage Response",
+     "low": 400,
+     "high": 3500
+    },
+    {
+     "name": "Emergency Board-Up",
+     "low": 200,
+     "high": 900
+    }
+   ]
+  }
+ ]
+}

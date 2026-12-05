@@ -1,0 +1,47 @@
+# ---- Secrets: never commit. Only the *.example templates (empty values) are tracked. ----
+.env
+.env.*
+!.env.example
+# Build setting with no secret in it (the API is on the same host: /api).
+!pulse-site/.env.production
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+.cloudflared/
+cloudflared.log
+
+# ---- Customer data: databases, call recordings, uploads, logs ----
+pulse-server/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+recordings/
+*.wav
+*.log
+*.err
+logs/
+
+# ---- Build output and dependencies ----
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+coverage/
+
+# ---- Editors, OS and tooling ----
+.claude/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.local
+
+# ---- Other projects in this folder (not part of Pulse) ----
+/getpros/
+/voice-lab/
+/index.html
+/ARCHITECTURE.md

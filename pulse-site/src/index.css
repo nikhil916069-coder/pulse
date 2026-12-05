@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  /* Pulse palette: white, midnight ink and a royal indigo accent. Token names kept so components need no changes:
+     ink = midnight ink (text, primary buttons, dark bands), gold = indigo accent. */
+  --color-ink: #0E1030;
+  --color-ink-2: #2B2E66;
+  --color-ink-3: #070820;
+  --color-mist: #F6F6FA;
+  --color-line: #E4E4EE;
+  --color-hair: #EEEEF5;
+  --color-mut: #5C5F78;
+  --color-gold: #4B44D6;
+  --color-gold-2: #3A33B8;
+  --color-gold-soft: #EEEDFD;
+  --color-ok: #197A67;
+  --color-ok-soft: #E1F2EE;
+  --color-warn: #B86A1E;
+  --color-warn-soft: #FBEEDF;
+  --color-bad: #CC272E;
+  --color-bad-soft: #FBE7E8;
+  --color-sky: #B9B5FF;
+  --color-marigold: #F4A340;
+  --color-paper: #FBFBFE;
+
+  --font-head: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --animate-wave: wave 1.1s ease-in-out infinite;
+  --animate-ping-soft: ping-soft 1.8s ease-out infinite;
+  --animate-dash: dash 2.4s cubic-bezier(.6,0,.2,1) forwards;
+}
+
+:root {
+  --gradient-brand: linear-gradient(135deg, #0E1030 0%, #262A6E 100%);
+  --gradient-cta: linear-gradient(120deg, #0E1030 0%, #2B2E66 100%);
+}
+
+@keyframes wave { 0%,100% { transform: scaleY(.35) } 50% { transform: scaleY(1) } }
+@keyframes ping-soft { 0% { box-shadow: 0 0 0 0 rgb(30 158 106 / .45) } 70%,100% { box-shadow: 0 0 0 8px rgb(30 158 106 / 0) } }
+@keyframes dash { to { stroke-dashoffset: 0 } }
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-ink font-sans antialiased; font-size: 15.5px; line-height: 1.55; }
+  h1, h2, h3, h4 { @apply font-head; letter-spacing: -0.03em; font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 6px; }
+  section[id] { scroll-margin-top: 76px; }
+  ::selection { background: var(--color-gold-soft); }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8; }
+  .field { @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-mut/70 focus:border-ink-2 focus:ring-4 focus:ring-ink/5; }
+  .label { @apply mb-1.5 block text-[13px] font-semibold; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,71 @@
+[
+  {
+    "id": "real-estate",
+    "title": "Real estate lead",
+    "industry": "Real estate",
+    "kind": "Outbound · new enquiry",
+    "agent": { "name": "Priya", "speaker": "priya" },
+    "caller": { "name": "Rahul", "speaker": "rahul" },
+    "business": "Sunrise Homes",
+    "outcome": "Booked",
+    "score": 86,
+    "summary": "Rahul wants a 3 BHK near Whitefield for about 1.2 crore, moving in 6 months. Site visit booked for Saturday 11 am. Brochure sent on WhatsApp.",
+    "turns": [
+      { "role": "agent", "text": "Hi Rahul, this is Priya from Sunrise Homes. You asked about our Whitefield project a few minutes ago. Is now a good time?", "note": "Calls within a minute of the form, while interest is high" },
+      { "role": "caller", "text": "Yes, sure. I wanted to know about the three bedroom flats." },
+      { "role": "agent", "text": "Great choice. Our three bedroom homes start at one crore ten lakh. May I ask your budget and when you are planning to move?", "note": "Answers from the price list, then qualifies: budget and timeline" },
+      { "role": "caller", "text": "Around one point two crore. Maybe in six months. But honestly, the price feels a little high." },
+      { "role": "agent", "text": "I understand. This month there is no floor rise charge, and the bank offers are pre-approved, which saves around four lakh. Would it help to see the flat in person?", "note": "Handles the price objection with a real offer, no pressure" },
+      { "role": "caller", "text": "Okay, that sounds better. I can come this weekend." },
+      { "role": "agent", "text": "Perfect. I have Saturday at eleven or Sunday at four. Which works for you?", "note": "Offers two clear time slots" },
+      { "role": "caller", "text": "Saturday at eleven is good." },
+      { "role": "agent", "text": "Done. Your site visit is booked for Saturday at eleven. I am sending the brochure and location on WhatsApp now. Thank you, Rahul!", "note": "Books the visit, sends WhatsApp and updates the CRM" }
+    ]
+  },
+  {
+    "id": "admissions",
+    "title": "College admissions",
+    "industry": "Education",
+    "kind": "Outbound · follow-up",
+    "agent": { "name": "Aditya", "speaker": "aditya" },
+    "caller": { "name": "Kavya", "speaker": "kavya" },
+    "business": "Northfield Institute",
+    "outcome": "Qualified",
+    "score": 74,
+    "summary": "Kavya finished class 12 with 88% and is choosing between data science and business. Interested in the scholarship. Counselling call booked for tomorrow 5 pm with her father.",
+    "turns": [
+      { "role": "agent", "text": "Hello Kavya, this is Aditya from Northfield Institute. You downloaded our course guide yesterday. Do you have two minutes?", "note": "Follows up on a lead that went quiet" },
+      { "role": "caller", "text": "Hi. Yes, I am still deciding between data science and business." },
+      { "role": "agent", "text": "That is a common choice. Do you enjoy working with numbers and coding, or more with people and planning?", "note": "Asks a simple question to understand her interest" },
+      { "role": "caller", "text": "I like numbers, but I am worried about the fees." },
+      { "role": "agent", "text": "That makes sense. With eighty percent or more in class twelve, you can get up to thirty percent scholarship. What was your score?", "note": "Turns the fee worry into a scholarship offer" },
+      { "role": "caller", "text": "I got eighty eight percent." },
+      { "role": "agent", "text": "Then you are eligible. Our counsellor can go through the scholarship with you and your parents. Is tomorrow at five in the evening okay?", "note": "Qualifies the lead and books the next step" },
+      { "role": "caller", "text": "Yes, my father can join at five." },
+      { "role": "agent", "text": "Wonderful. You will get a confirmation on WhatsApp with the meeting link. All the best, Kavya!", "note": "Confirms, sends details and marks the lead as qualified" }
+    ]
+  },
+  {
+    "id": "clinic",
+    "title": "Clinic appointment",
+    "industry": "Healthcare",
+    "kind": "Inbound · patient call",
+    "agent": { "name": "Neha", "speaker": "neha" },
+    "caller": { "name": "Amit", "speaker": "amit" },
+    "business": "CareFirst Dental",
+    "outcome": "Booked",
+    "score": 81,
+    "summary": "Amit has had tooth pain for two days. No swelling or fever. Booked with Dr. Mehta today at 6:30 pm. Consultation fee of 500 rupees shared.",
+    "turns": [
+      { "role": "agent", "text": "Thank you for calling CareFirst Dental, this is Neha. How can I help you today?", "note": "Answers on the first ring, day or night" },
+      { "role": "caller", "text": "Hi, I have had a toothache for two days. Can I see a doctor today?" },
+      { "role": "agent", "text": "I am sorry to hear that. Is there any swelling, or do you have a fever?", "note": "Checks for urgent signs before booking" },
+      { "role": "caller", "text": "No swelling, just pain when I eat." },
+      { "role": "agent", "text": "Okay. Doctor Mehta has a slot today at six thirty in the evening. The consultation fee is five hundred rupees. Shall I book it?", "note": "Finds the next free slot and shares the fee" },
+      { "role": "caller", "text": "Yes, please book it." },
+      { "role": "agent", "text": "May I have your full name?", "note": "Collects only what the booking needs" },
+      { "role": "caller", "text": "Amit Verma." },
+      { "role": "agent", "text": "Thank you, Amit. You are booked with Doctor Mehta today at six thirty. You will get a reminder on WhatsApp an hour before. Take care!", "note": "Books, sends a reminder and logs the call" }
+    ]
+  }
+]
