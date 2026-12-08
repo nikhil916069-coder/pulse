@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useParams } from 'react-router-dom'
-import { ArrowLeft, Bot, Download, Lock, PhoneCall, Search, User, Users } from 'lucide-react'
+import { ArrowLeft, Bot, Download, Lock, PhoneCall, PhoneOff, Search, User, Users } from 'lucide-react'
 import { auth } from '../../services/api'
 import {
   ADMIN_LOCK_EVENT, adminApi, adminLock, enginesText, inr, inrAuto, KIND_LABEL, mins, num, PLAN_PRICE, PROVIDER_LABEL, unitsText,
-  type AdminAgent, type AdminCallDetail, type AdminCalls, type AdminOverview, type AdminUser, type CallFilter, type Payment, type UpgradeRequest, type UsageRow,
+  type AdminAgent, type AdminCallDetail, type DialCall, type DialInfo, type AdminCalls, type AdminNumbers, type AdminOverview, type AdminUser, type CallFilter, type Payment, type UpgradeRequest, type UsageRow,
 } from '../../services/admin'
 import { fmtDur, fmtWhen } from '../../services/app'
 import { Card, Empty, ErrorNote, Modal, Page } from '../../components/app/AppLayout'
@@ -74,7 +74,7 @@ function Stat({ label, value, sub, tone, onClick, active }: { label: string; val
 const Section = ({ children }: { children: ReactNode }) => <p className="mb-3 mt-8 text-[13px] font-medium text-mut first:mt-0">{children}</p>
 const planTone = (p: string) => (p === 'free' ? 'mute' : 'ok') as 'mute' | 'ok'
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '0%')
-const rateText = (key: string, v: number) => (key.startsWith('gemini') ? `$${v}` : inr(v, 2))
+const rateText = (key: string, v: number) => (key.startsWith('gemini') || key.startsWith('cartesia') || key.startsWith('deepgram') ? `$${v}` : inr(v, 2))
 
 /* ---------- overview ---------- */
 export function AdminOverviewPage() {
@@ -231,7 +231,7 @@ function UnitEconomics({ d }: { d: AdminOverview }) {
 
 /* ---------- users ---------- */
 function PlanForm({ user, onDone }: { user: AdminUser; onDone: () => void }) {
-  const [plan, setPlan] = useState(user.requested ?? (user.subscription === 'free' ? 'starter' : user.subscription))
+  const [plan, setPlan] = useState(user.requested ?? (user.subscription === 'free' ? 'standard' : user.subscription))
   const [months, setMonths] = useState('1')
   const [amount, setAmount] = useState(String(PLAN_PRICE[plan] ?? 0))
   const [note, setNote] = useState('')
@@ -256,7 +256,7 @@ function PlanForm({ user, onDone }: { user: AdminUser; onDone: () => void }) {
       <form onSubmit={save} className="space-y-4">
         <p className="font-semibold">Subscription</p>
         <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2"><label className="label" htmlFor="ap-plan">Plan</label><select id="ap-plan" className="field" value={plan} onChange={(e) => setPlan(e.target.value)}>{['free', 'starter', 'pro', 'business', 'enterprise'].map((p) => <option key={p}>{p}</option>)}</select></div>
+          <div className="col-span-2"><label className="label" htmlFor="ap-plan">Plan</label><select id="ap-plan" className="field" value={plan} onChange={(e) => setPlan(e.target.value)}>{['free', 'standard', 'premium', 'custom', ...(['starter', 'pro', 'business', 'enterprise'].includes(plan) ? [plan] : [])].map((p) => <option key={p}>{p}</option>)}</select></div>
           {plan !== 'free' && <>
             <div><label className="label" htmlFor="ap-months">Months</label><input id="ap-months" inputMode="numeric" className="field" value={months} onChange={(e) => setMonths(e.target.value)} /></div>
             <div><label className="label" htmlFor="ap-amt">Amount received (₹)</label><input id="ap-amt" inputMode="numeric" className="field" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
@@ -538,7 +538,7 @@ export function AdminAgentsPage() {
           <div className="space-y-2 md:hidden">
             {list.map((a) => (
               <div key={a.id} className="rounded-2xl border border-line bg-white p-4">
-                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium">{a.name}</p><p className="truncate text-[12.5px] text-mut">{a.business} · {a.engine === 'gemini' ? 'Gemini Live' : a.engine === 'gemini-sarvam' ? 'Gemini + Sarvam' : 'Sarvam AI'}</p></div>{badge(a)}</div>
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium">{a.name}</p><p className="truncate text-[12.5px] text-mut">{a.business} · {a.engine === 'gemini' ? 'Gemini Live' : a.engine === 'cartesia' ? 'Cartesia' : a.engine === 'deepgram' ? 'Deepgram' : a.engine === 'gemini-sarvam' ? 'Gemini + Sarvam' : 'Sarvam AI'}</p></div>{badge(a)}</div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-[12.5px]">{[['Calls', a.calls], ['Talk', mins(a.secs)], ['Cost', inrAuto(a.cost)]].map(([k, v]) => <div key={k}><p className="text-mut">{k}</p><p className="font-medium tabular-nums">{v}</p></div>)}</div>
               </div>
             ))}
@@ -549,7 +549,7 @@ export function AdminAgentsPage() {
               <tbody>
                 {list.map((a) => (
                   <tr key={a.id} className="border-b border-hair last:border-0">
-                    <td className="px-4 py-3"><p className="font-medium">{a.name}</p><p className="max-w-xs truncate text-[12.5px] text-mut">{a.engine === 'gemini' ? 'Gemini Live' : a.engine === 'gemini-sarvam' ? 'Gemini + Sarvam' : 'Sarvam AI'} · {a.voice}</p></td>
+                    <td className="px-4 py-3"><p className="font-medium">{a.name}</p><p className="max-w-xs truncate text-[12.5px] text-mut">{a.engine === 'gemini' ? 'Gemini Live' : a.engine === 'cartesia' ? 'Cartesia' : a.engine === 'deepgram' ? 'Deepgram' : a.engine === 'gemini-sarvam' ? 'Gemini + Sarvam' : 'Sarvam AI'} · {a.voice}</p></td>
                     <td className="px-4 py-3">{a.business}</td>
                     <td className="px-4 py-3">{badge(a)}</td>
                     <td className="px-4 py-3 tabular-nums">{a.calls}</td>
@@ -617,6 +617,184 @@ export function AdminCostsPage() {
           </Card>
         </div>
       </div>
+    </Page>
+  )
+}
+
+/* ---------- business phone numbers ---------- */
+export function AdminNumbersPage() {
+  useSeo('Phone numbers', 'Which business answers each phone number.')
+  const [data, setData] = useState<AdminNumbers | null>(null)
+  const [form, setForm] = useState({ number: '', email: '', provider: 'twilio', label: '' })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const load = () => void adminApi.numbers().then(setData).catch((e) => setErr(e.message))
+  useEffect(load, [])
+  const add = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr('')
+    try { await adminApi.addNumber({ ...form, number: form.number.replace(/[\s-]/g, '') }); setForm({ number: '', email: '', provider: form.provider, label: '' }); load() } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
+  }
+  const act = async (fn: () => Promise<unknown>) => { setErr(''); try { await fn(); load() } catch (x) { setErr((x as Error).message) } }
+  return (
+    <Page title="Phone numbers" lead="Each number belongs to one business. Calls to it are answered by the agent that business picks.">
+      <ErrorNote msg={err} />
+      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+        <Card className="overflow-x-auto">
+          {data === null ? <p className="p-8 text-center text-mut">Loading…</p> : !data.numbers.length ? <p className="p-8 text-center text-[14px] text-mut">No numbers assigned yet.</p> : (
+            <table className="w-full min-w-[640px] text-left text-[14px]">
+              <thead className="border-b border-hair bg-mist/60 text-[12.5px] text-mut"><tr>{['Number', 'Business', 'Answered by', 'Line', 'Status', ''].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+              <tbody>
+                {data.numbers.map((n) => (
+                  <tr key={n.id} className="border-b border-hair last:border-0">
+                    <td className="px-4 py-3"><p className="font-medium tabular-nums">{n.number}</p>{n.label && <p className="text-[12.5px] text-mut">{n.label}</p>}</td>
+                    <td className="px-4 py-3"><p>{n.business}</p><p className="text-[12.5px] text-mut">{n.email}</p></td>
+                    <td className="px-4 py-3">{n.agent_name ?? <span className="text-mut">No agent</span>}</td>
+                    <td className="px-4 py-3 capitalize">{n.provider}</td>
+                    <td className="px-4 py-3"><button onClick={() => void act(() => adminApi.setNumberActive(n.id, !n.active))} aria-label={n.active ? 'Pause this number' : 'Turn this number on'}><Pill tone={n.active ? 'ok' : 'mute'}>{n.active ? 'On' : 'Paused'}</Pill></button></td>
+                    <td className="px-4 py-3 text-right"><button className="text-[13px] font-medium text-bad" onClick={() => { if (confirm(`Remove ${n.number} from ${n.business}? Calls to it will get a busy tone.`)) void act(() => adminApi.removeNumber(n.id)) }}>Remove</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+        <div className="space-y-4">
+          <Card className="p-5">
+            <p className="font-semibold">Assign a number</p>
+            <form className="mt-3 space-y-3" onSubmit={(e) => void add(e)}>
+              <label className="block text-[13px] font-medium">Phone number<input className="field mt-1" type="tel" required placeholder="+14155550100" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
+              <label className="block text-[13px] font-medium">Business account email<input className="field mt-1" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-[13px] font-medium">Line<select className="field mt-1" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })}><option value="twilio">Twilio</option><option value="plivo">Plivo</option><option value="exotel">Exotel</option></select></label>
+                <label className="block text-[13px] font-medium">Label<input className="field mt-1" maxLength={60} placeholder="Main line" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
+              </div>
+              <Button className="w-full" disabled={busy}>{busy ? 'Assigning…' : 'Assign number'}</Button>
+            </form>
+          </Card>
+          {data && (
+            <Card className="p-5 text-[13.5px]">
+              <p className="font-semibold">Connect the number at the phone provider</p>
+              <p className="mt-1 text-mut">Twilio, phone number settings, “A call comes in”: Webhook, HTTP POST.</p>
+              <code className="mt-2 block break-all rounded-lg bg-mist px-3 py-2 text-[12.5px]">{data.webhooks.twilioIncoming}</code>
+              <p className="mt-3 text-mut">Optional, “Call status changes”:</p>
+              <code className="mt-2 block break-all rounded-lg bg-mist px-3 py-2 text-[12.5px]">{data.webhooks.twilioStatus}</code>
+              <p className="mt-3 text-mut">Exotel: in the number’s flow, set the Voicebot applet’s dynamic URL to:</p>
+              <code className="mt-2 block break-all rounded-lg bg-mist px-3 py-2 text-[12.5px]">{data.webhooks.exotelStreamUrl}</code>
+              <p className="mt-3 text-mut">The free tunnel address changes when the server restarts. Update these at the provider when it does.</p>
+            </Card>
+          )}
+        </div>
+      </div>
+    </Page>
+  )
+}
+
+/* ---------- call one person personally: one call at a time ---------- */
+const LIVE = (c: DialCall | null) => Boolean(c && !c.outcome && (c.status === 'dialing' || c.status === 'in-progress'))
+const turnsOf = (c: DialCall | null): { role: string; text: string }[] => { try { return c?.transcript ? JSON.parse(c.transcript) : [] } catch { return [] } }
+export function AdminDialPage() {
+  useSeo('Call a number', 'Call one person with your agent.')
+  const [info, setInfo] = useState<DialInfo | null>(null)
+  const [form, setForm] = useState({ phone: '', agent_id: '', provider: '' })
+  const [call, setCall] = useState<DialCall | null>(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [ending, setEnding] = useState(false)
+  const load = () => adminApi.dialInfo().then((d) => {
+    setInfo(d)
+    setForm((f) => ({ ...f, agent_id: f.agent_id || d.agents[0]?.id || '', provider: f.provider || d.default || d.providers[0]?.id || '' }))
+    if (d.active) setCall(d.active)
+  }).catch((e) => setErr(e.message))
+  useEffect(() => { void load() }, [])
+  // While a call is ringing or talking, refresh its status and transcript every 2 seconds.
+  useEffect(() => {
+    if (!call || !LIVE(call)) return
+    const t = setInterval(() => { void adminApi.dialStatus(call.id).then((c) => { setCall(c); if (!LIVE(c)) void load() }).catch(() => {}) }, 2000)
+    return () => clearInterval(t)
+  }, [call?.id, call?.status, call?.outcome])
+  const live = LIVE(call)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const agent = info?.agents.find((a) => a.id === form.agent_id)
+    if (!confirm(`Call ${form.phone} now with ${agent?.name ?? 'your agent'}? This is a real, paid phone call.`)) return
+    setBusy(true); setErr('')
+    try { setCall(await adminApi.dial({ agent_id: form.agent_id, phone: form.phone.replace(/[\s-]/g, ''), provider: form.provider || undefined })) } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
+  }
+  const endCall = async () => {
+    if (!call) return
+    setEnding(true); setErr('')
+    try { await adminApi.endDial(call.id); setCall(await adminApi.dialStatus(call.id)) } catch (x) { setErr((x as Error).message) } finally { setEnding(false) }
+  }
+  const turns = turnsOf(call)
+  return (
+    <Page title="Call a number" lead="Call one person with one of your agents. Only one call runs at a time: the next one can start when this one ends.">
+      <ErrorNote msg={err} />
+      <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
+        <Card className="p-5">
+          {info === null ? <p className="text-mut">Loading…</p> : !info.agents.length ? (
+            <p className="text-[14px] text-mut">Create an agent in your own account first. <Link to="/app/agents/new" className="font-medium text-ink underline">Create an agent</Link></p>
+          ) : !info.providers.length ? (
+            <p className="text-[14px] text-mut">No phone provider is set up on the server.</p>
+          ) : (
+            <form onSubmit={(e) => void submit(e)} className="space-y-4">
+              <label className="block text-[13px] font-medium">Phone number
+                <input className="field mt-1 text-[16px] tabular-nums" type="tel" required autoComplete="off" placeholder="9876543210 or +919876543210" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} disabled={live} />
+                <span className="mt-1 block font-normal text-mut">Numbers without a country code are treated as Indian (+91).</span>
+              </label>
+              <label className="block text-[13px] font-medium">Agent
+                <select className="field mt-1" value={form.agent_id} onChange={(e) => setForm({ ...form, agent_id: e.target.value })} disabled={live}>
+                  {info.agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.engine === 'gemini' ? 'Gemini' : a.engine === 'cartesia' ? 'Cartesia' : a.engine === 'deepgram' ? 'Deepgram' : 'Sarvam'})</option>)}
+                </select>
+              </label>
+              <label className="block text-[13px] font-medium">Phone line
+                <select className="field mt-1" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} disabled={live}>
+                  {info.providers.map((p) => <option key={p.id} value={p.id}>{p.label}{p.id === info.default ? ' (default)' : ''}</option>)}
+                </select>
+              </label>
+              <Button className="w-full" disabled={busy || live}><PhoneCall className="size-4" />{live ? 'Call in progress…' : busy ? 'Calling…' : 'Call now'}</Button>
+            </form>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          {!call ? <p className="py-10 text-center text-[14px] text-mut">The call you place shows here, with its live transcript.</p> : (
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-[18px] font-semibold tabular-nums">{call.to_number}</p>
+                <Pill tone={live ? 'info' : call.status === 'completed' && call.outcome ? outcomeTone(call.outcome) : 'bad'}>{live ? (call.status === 'dialing' ? 'Ringing' : 'Talking') : call.outcome ?? call.status}</Pill>
+                <span className="text-[13px] text-mut">{call.agent_name} · {PROVIDER_LABEL[call.provider] ?? call.provider}{call.duration_sec ? ` · ${fmtDur(call.duration_sec)}` : ''}</span>
+                {live && <button type="button" onClick={() => void endCall()} disabled={ending}
+                  className="ml-auto inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-[14px] font-semibold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-60">
+                  <PhoneOff className="size-4" />{ending ? 'Ending…' : 'End call'}</button>}
+                {!live && <Link to={`/admin/calls/${call.id}`} className="ml-auto text-[13.5px] font-medium underline">Open call</Link>}
+              </div>
+              {call.summary && !live && <p className="mt-3 rounded-xl bg-mist px-4 py-3 text-[14px]">{call.summary}</p>}
+              <div className="mt-4 max-h-[420px] space-y-2 overflow-y-auto" aria-live="polite">
+                {!turns.length ? <p className="text-[14px] text-mut">{live ? 'Waiting for the person to answer…' : 'No conversation was recorded.'}</p> : turns.map((t, i) => (
+                  <p key={i} className={cx('max-w-[85%] rounded-2xl px-3.5 py-2 text-[14px]', t.role === 'agent' ? 'bg-mist' : 'ml-auto bg-ink text-white')}>{t.text}</p>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {info && info.recent.length > 0 && (
+        <Card className="mt-6 overflow-x-auto">
+          <p className="border-b border-hair px-5 py-4 font-semibold">Your recent calls</p>
+          <table className="w-full min-w-[560px] text-left text-[14px]">
+            <tbody>{info.recent.map((c) => (
+              <tr key={c.id} className="border-b border-hair last:border-0">
+                <td className="px-5 py-3 text-mut">{fmtWhen(c.created_at)}</td>
+                <td className="px-5 py-3 font-medium tabular-nums">{c.to_number}</td>
+                <td className="px-5 py-3">{c.agent_name}</td>
+                <td className="px-5 py-3">{c.outcome ? <Pill tone={outcomeTone(c.outcome)}>{c.outcome}</Pill> : <span className="text-mut">{c.status}</span>}</td>
+                <td className="px-5 py-3 text-right"><Link to={`/admin/calls/${c.id}`} className="text-[13px] font-medium underline">Open</Link></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </Card>
+      )}
     </Page>
   )
 }

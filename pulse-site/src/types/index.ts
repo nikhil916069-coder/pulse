@@ -54,10 +54,10 @@ export interface PricingPlan {
   id: string
   name: string
   blurb: string
-  /** Monthly price in INR. null = "Talk to sales". Editable placeholder values, not verified rates. */
-  monthly: number | null
-  includedMinutes: string
-  perMinute: string
+  /** Price per connected call minute, in INR. */
+  perMinute: number
+  /** true when perMinute is a starting rate ("as low as"), agreed with sales. */
+  from?: boolean
   features: string[]
   highlighted?: boolean
   cta: string

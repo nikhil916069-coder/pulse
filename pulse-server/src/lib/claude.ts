@@ -66,6 +66,8 @@ export async function agentReply(agent: AgentProfile, history: Turn[]): Promise<
 /** engine: the agent's engine. Sarvam agents are summarised by Sarvam, Gemini agents by Gemini: engines are never mixed. */
 export async function summarizeCall(agent: AgentProfile, transcript: Turn[], engine?: string | null): Promise<CallSummary> {
   if (!transcript.some((t) => t.role === 'caller')) return { outcome: 'No answer', summary: 'The contact did not speak on the call.', lead_score: 0 }
+  if (engine === 'cartesia') return cartesiaSummary(transcript)
+  if (engine === 'deepgram') return cartesiaSummary(transcript, 'deepgram')
   if (engine === 'sarvam' && sarvamEnabled()) {
     try {
       const s = await sarvamSummary(agent, transcript)
@@ -87,4 +89,17 @@ export async function summarizeCall(agent: AgentProfile, transcript: Turn[], eng
     console.error(`[ai:${provider}] summary failed:`, describe(err))
     return { outcome: 'Callback', summary: 'Call completed; automatic summary failed.', lead_score: 50 }
   }
+}
+
+/** Cartesia agents: Cartesia has no text model of its own, and engines are never mixed, so the summary is built
+ *  from the transcript itself: what the caller said, and the outcome from the agent's closing words. */
+export function cartesiaSummary(transcript: Turn[], provider = 'cartesia'): CallSummary {
+  const caller = transcript.filter((t) => t.role === 'caller').map((t) => t.text).join(' ')
+  const agent = transcript.filter((t) => t.role === 'agent').slice(-3).map((t) => t.text).join(' ').toLowerCase()
+  const all = `${agent} ${caller.toLowerCase()}`
+  const outcome: CallSummary['outcome'] = /(booked|confirmed|scheduled|see you on)/.test(agent) ? 'Booked'
+    : /(not interested|no thanks|don't call|do not call)/.test(all) ? 'Not interested'
+    : /(call (me )?back|later|busy)/.test(all) ? 'Callback' : 'Qualified'
+  const score = { Booked: 85, Qualified: 60, Callback: 45, 'Not interested': 10, 'No answer': 0 }[outcome]
+  return { outcome, summary: `The caller said: ${caller.slice(0, 600)}`, lead_score: score, provider }
 }

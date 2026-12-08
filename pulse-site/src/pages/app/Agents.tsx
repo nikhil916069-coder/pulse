@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Bot, Mic, Phone, PhoneOff, Plus } from 'lucide-react'
 import { app, type AgentRec, type AgentTemplate } from '../../services/app'
 import { useLiveAgent } from '../../services/liveAgent'
@@ -20,13 +20,18 @@ export const GEMINI_VOICES = [
   ['Puck', 'Puck', 'Upbeat male'], ['Charon', 'Charon', 'Deep male'], ['Fenrir', 'Fenrir', 'Bold male'], ['Orus', 'Orus', 'Firm male'],
   ['Kore', 'Kore', 'Clear female'], ['Aoede', 'Aoede', 'Breezy female'], ['Leda', 'Leda', 'Young female'], ['Zephyr', 'Zephyr', 'Bright female'],
 ] as const
+export const CARTESIA_VOICES = [['4459a9a5-69d6-4680-b970-e13dc51845b6', 'Siya', 'Warm female'], ['32b0f12b-67c3-421d-8850-b46c019ced91', 'Anika', 'Bright female'], ['a81fccdc-5595-4dfc-ae76-4de6a515b8a2', 'Meera', 'Calm female'], ['47f3bbb1-e98f-4e0c-92c5-5f0325e1e206', 'Neha', 'Friendly female'], ['cb9c954d-bcaa-43ed-82bf-aeb5e88a3cb5', 'Kabir', 'Confident male'], ['4877b818-c7fe-4c89-b1cf-eadf8e23da72', 'Rohan', 'Relaxed male'], ['4cd9f881-58f7-4969-876a-00983214c362', 'Varun', 'Clear male'], ['910fb75e-1d20-4840-ac63-ac6b26a71bdc', 'Dev', 'Young male']] as const
+export const DEEPGRAM_VOICES = [['aura-2-thalia-en', 'Thalia', 'Clear female'], ['aura-2-andromeda-en', 'Andromeda', 'Casual female'], ['aura-2-helena-en', 'Helena', 'Caring female'], ['aura-2-asteria-en', 'Asteria', 'Bright female'], ['aura-2-apollo-en', 'Apollo', 'Confident male'], ['aura-2-arcas-en', 'Arcas', 'Natural male'], ['aura-2-orion-en', 'Orion', 'Calm male'], ['aura-2-zeus-en', 'Zeus', 'Deep male']] as const
+const isVoiceId = (v?: string) => !!v && /^[0-9a-f-]{36}$/i.test(v)
 const ENGINES = [
   { id: 'sarvam', name: 'Sarvam AI', text: 'Only Sarvam: Sarvam listens, Sarvam 105B thinks, Bulbul speaks, Sarvam writes the summary.' },
   { id: 'gemini', name: 'Gemini Live', text: 'Only Gemini: one live model listens, thinks and speaks, in an Indian speaking style. Gemini writes the summary.' },
+  { id: 'cartesia', name: 'Cartesia', text: 'Only Cartesia: Ink listens, Cartesia’s model thinks, Sonic speaks. Lifelike voices with very fast replies.' },
+  { id: 'deepgram', name: 'Deepgram', text: 'Only Deepgram: Deepgram listens, its managed model thinks, Aura speaks. Very accurate listening and quick replies.' },
 ] as const
-const voiceName = (v: string) => [...VOICES, ...GEMINI_VOICES].find((x) => x[0] === v)?.[1] ?? v
-export const engineName = (e?: string) => (e === 'gemini' ? 'Gemini Live' : 'Sarvam AI')
-const engineTone = (e?: string) => (e === 'gemini' ? 'bg-gold-soft text-gold-2' : 'bg-mist text-ink-2')
+const voiceName = (v: string) => [...VOICES, ...GEMINI_VOICES, ...CARTESIA_VOICES, ...DEEPGRAM_VOICES].find((x) => x[0] === v)?.[1] ?? v
+export const engineName = (e?: string) => (e === 'gemini' ? 'Gemini Live' : e === 'cartesia' ? 'Cartesia' : e === 'deepgram' ? 'Deepgram' : 'Sarvam AI')
+const engineTone = (e?: string) => (e === 'gemini' ? 'bg-gold-soft text-gold-2' : e === 'cartesia' ? 'bg-ink text-white' : e === 'deepgram' ? 'bg-ok-soft text-ok' : 'bg-mist text-ink-2')
 
 export function AgentsList() {
   useSeo('Your agents', 'Your AI voice agents.')
@@ -90,6 +95,12 @@ function TestCall({ agentId, engine }: { agentId: string; engine?: string }) {
   const paid = isPaidUser(auth.current())
   const limit = paid ? 600 : 30
   const [left, setLeft] = useState(limit)
+  // As a customer ringing the business (incoming-call agent with the knowledge base) or as an outgoing sales call.
+  const [params] = useSearchParams()
+  const [inbound, setInbound] = useState(params.get('test') === 'inbound')
+  const box = useRef<HTMLDivElement>(null)
+  // Arriving from incoming-call setup: bring the test panel into view.
+  useEffect(() => { if (params.get('test')) box.current?.scrollIntoView({ block: 'center' }) }, [params])
   useEffect(() => {
     if (live.status !== 'live') { setLeft(limit); return }
     const t0 = Date.now()
@@ -98,8 +109,15 @@ function TestCall({ agentId, engine }: { agentId: string; engine?: string }) {
   }, [live.status, limit])
   return (
     <Card className="p-5 lg:sticky lg:top-6">
-      <div className="flex items-center justify-between gap-3"><p className="font-semibold">Talk to this agent</p><span className={cx('rounded-full px-2.5 py-1 text-[11.5px] font-semibold', engineTone(engine))}>{engineName(engine)}</span></div>
+      <div ref={box} className="flex items-center justify-between gap-3"><p className="font-semibold">Talk to this agent</p><span className={cx('rounded-full px-2.5 py-1 text-[11.5px] font-semibold', engineTone(engine))}>{engineName(engine)}</span></div>
       <p className="mt-1 text-[13.5px] text-mut">A real call in your browser, saved in Calls with the recording, transcript and summary.{!paid && ' Free plan: calls end after 30 seconds.'}</p>
+      <div role="radiogroup" aria-label="Kind of test call" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-mist p-1 text-[13px]">
+        {([[false, 'It calls a lead'], [true, 'A customer calls you']] as const).map(([v, label]) => (
+          <button key={label} type="button" role="radio" aria-checked={inbound === v} disabled={on} onClick={() => setInbound(v)}
+            className={cx('rounded-lg px-2 py-1.5 font-medium transition', inbound === v ? 'bg-white shadow-sm' : 'text-mut hover:text-ink')}>{label}</button>
+        ))}
+      </div>
+      {inbound && <p className="mt-2 text-[12.5px] text-mut">Plays a customer ringing your business number. The agent answers from <Link to="/app/inbound/setup" className="underline">your incoming-call setup</Link> and can book appointments.</p>}
       <div className="mt-4 h-64 space-y-2 overflow-y-auto rounded-xl bg-mist p-3" aria-live="polite">
         {!live.lines.length && <p className="pt-20 text-center text-[13.5px] text-mut">{live.status === 'connecting' ? 'Connecting…' : live.error || 'Press the button and say hello.'}</p>}
         {live.lines.map((l, i) => (
@@ -110,7 +128,7 @@ function TestCall({ agentId, engine }: { agentId: string; engine?: string }) {
       </div>
       <div className="mt-4 flex items-center gap-3">
         {on ? <Button variant="ghost" className="!text-bad" onClick={live.stop}><PhoneOff className="size-4" />End call</Button>
-          : <Button onClick={() => void live.start(agentId, { token: app.token() ?? '' })}><Phone className="size-4" />Start test call</Button>}
+          : <Button onClick={() => void live.start(agentId, { token: app.token() ?? '', inbound })}><Phone className="size-4" />Start test call</Button>}
         {live.status === 'live' && <span className="text-[13px] text-mut">{live.speaking ? 'Agent speaking' : 'Listening'} · <span className={cx('tabular-nums', left <= 10 && 'font-semibold text-bad')}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span></span>}
         {live.status === 'ended' && !paid && <Link to="/app/billing" className="text-[13.5px] font-medium text-ink-2 underline">Upgrade for longer calls</Link>}
         {live.status === 'ended' && live.callId && <Link to={`/app/calls/${live.callId}`} className="text-[13.5px] font-medium text-ink-2 underline">Open the saved call</Link>}
@@ -159,7 +177,7 @@ export function AgentEditor() {
             <p className="font-semibold">Basics</p>
             <div><label className="label" htmlFor="a-name">Agent name</label><input id="a-name" className="field" required maxLength={40} placeholder="Meera" value={a.name} onChange={set('name')} /></div>
             <div><label className="label" htmlFor="a-goal">Goal of the call</label><textarea id="a-goal" className="field" rows={2} required maxLength={400} placeholder="Qualify new enquiries and book a site visit" value={a.objective} onChange={set('objective')} /></div>
-            <div><label className="label" htmlFor="a-greet">Opening line</label><input id="a-greet" className="field" maxLength={400} placeholder="Hi, this is Meera from Sunrise Homes. Is now a good time?" value={a.greeting} onChange={set('greeting')} /></div>
+            <div><label className="label" htmlFor="a-greet">Opening line for outgoing calls</label><input id="a-greet" className="field" maxLength={400} placeholder="Hi, this is Meera from Sunrise Homes. Is now a good time?" value={a.greeting} onChange={set('greeting')} /></div>
           </Card>
           <Card className="space-y-4 p-5">
             <p className="font-semibold">Knowledge and rules</p>
@@ -168,14 +186,14 @@ export function AgentEditor() {
               <textarea id="a-ins" className="field" rows={9} maxLength={6000} placeholder={'Prices, products, opening hours, FAQs.\nQuestions to ask: budget, timeline, location.\nNever promise discounts. Hand angry callers to a person.'} value={a.instructions} onChange={set('instructions')} />
               <p className="mt-1 text-right text-[12px] text-mut">{(a.instructions ?? '').length} / 6000</p>
             </div>
-            <div><label className="label" htmlFor="a-transfer">Transfer number for a person (optional)</label><input id="a-transfer" className="field" placeholder="+919876543210" value={a.transfer_number ?? ''} onChange={set('transfer_number')} /></div>
+            <div><label className="label" htmlFor="a-transfer">Team phone for incoming call transfers (optional)</label><input id="a-transfer" className="field" placeholder="+919876543210" value={a.transfer_number ?? ''} onChange={set('transfer_number')} /></div>
           </Card>
           <Card className="space-y-4 p-5">
             <p className="font-semibold">Voice engine</p>
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Voice engine">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Voice engine">
               {ENGINES.map((e) => (
                 <button type="button" key={e.id} role="radio" aria-checked={(a.engine ?? 'sarvam') === e.id}
-                  onClick={() => { setSaved(''); setA((o) => ({ ...o, engine: e.id, voice: e.id === 'gemini' ? (GEMINI_VOICES.some((v) => v[0] === o.voice) ? o.voice : 'Puck') : (VOICES.some((v) => v[0] === o.voice) ? o.voice : 'priya') })) }}
+                  onClick={() => { setSaved(''); setA((o) => ({ ...o, engine: e.id, voice: e.id === 'deepgram' ? (/^aura-/.test(o.voice ?? '') ? o.voice : DEEPGRAM_VOICES[0][0]) : e.id === 'cartesia' ? (isVoiceId(o.voice) ? o.voice : CARTESIA_VOICES[0][0]) : e.id === 'gemini' ? (GEMINI_VOICES.some((v) => v[0] === o.voice) ? o.voice : 'Puck') : (VOICES.some((v) => v[0] === o.voice) ? o.voice : 'priya') })) }}
                   className={cx('rounded-xl border p-3.5 text-left', (a.engine ?? 'sarvam') === e.id ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink/30')}>
                   <p className="text-[14.5px] font-semibold">{e.name}</p><p className="mt-0.5 text-[12.5px] text-mut">{e.text}</p>
                 </button>
@@ -183,13 +201,21 @@ export function AgentEditor() {
             </div>
             <p className="pt-1 font-semibold">Voice and language</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Voice">
-              {(a.engine === 'gemini' ? GEMINI_VOICES : VOICES).map(([v, n, t]) => (
+              {(a.engine === 'deepgram' ? DEEPGRAM_VOICES : a.engine === 'cartesia' ? CARTESIA_VOICES : a.engine === 'gemini' ? GEMINI_VOICES : VOICES).map(([v, n, t]) => (
                 <button type="button" key={v} role="radio" aria-checked={a.voice === v} onClick={() => setA((o) => ({ ...o, voice: v }))}
                   className={cx('rounded-xl border p-2.5 text-left', a.voice === v ? 'border-ink bg-ink text-white' : 'border-line hover:border-ink/30')}>
                   <p className="text-[14px] font-semibold">{n}</p><p className={cx('text-[12px]', a.voice === v ? 'text-white/70' : 'text-mut')}>{t}</p>
                 </button>
               ))}
             </div>
+            {a.engine === 'cartesia' && (
+              <label className="block text-[13px]">
+                <span className="font-medium">Or paste any Cartesia voice ID</span>
+                <input value={a.voice ?? ''} onChange={(e) => setA((o) => ({ ...o, voice: e.target.value.trim() }))} placeholder="e.g. db6b0ed5-d5d3-463d-ae85-518a07d3c2b4"
+                  className="mt-1 w-full rounded-xl border border-line px-3 py-2 font-mono text-[13px]" />
+                <span className="mt-1 block text-mut">Pick a voice in Cartesia's voice library (play.cartesia.ai), copy its ID and paste it here.</span>
+              </label>
+            )}
             <div><label className="label" htmlFor="a-lang">Main language</label><select id="a-lang" className="field" value={a.language} onChange={set('language')}>{LANGS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select><p className="mt-1 text-[12.5px] text-mut">The agent follows the caller if they switch language.</p></div>
           </Card>
           <ErrorNote msg={err} />

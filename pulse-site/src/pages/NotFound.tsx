@@ -12,7 +12,7 @@ export default function NotFound() {
         <p className="mx-auto mt-4 max-w-md text-mut">The page you were looking for does not exist or has moved. Here are a few places to pick things back up.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button to="/">Go home</Button>
-          <Button to="/docs" variant="ghost">Read the docs</Button>
+          <Button to="/contact" variant="ghost">Contact us</Button>
           <Button to="/contact" variant="ghost">Contact us</Button>
         </div>
       </div>

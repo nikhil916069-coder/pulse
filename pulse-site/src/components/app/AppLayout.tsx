@@ -1,20 +1,29 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, ChevronsUpDown, CreditCard, Gauge, Home, IndianRupee, LogOut, Megaphone, Menu, PhoneCall, Plus, Settings, ShieldCheck, Users, X } from 'lucide-react'
+import { Bot, CalendarCheck, ChevronsUpDown, ClipboardList, CreditCard, Gauge, Hash, History, Home, IndianRupee, LayoutDashboard, ListChecks, LogOut, Megaphone, Menu, PhoneCall, PhoneIncoming, PhoneOutgoing, Plug, Plus, Settings, ShieldCheck, Users, X } from 'lucide-react'
 import { auth } from '../../services/api'
 import { app, isPaidUser } from '../../services/app'
 import { Logo, cx } from '../ui'
 
 const GROUPS: { title?: string; items: { to: string; label: string; icon: typeof Home; end?: boolean }[] }[] = [
   { items: [{ to: '/app', label: 'Home', icon: Home, end: true }] },
+  // Service 1: customers call the business and the AI answers.
+  { title: 'Incoming calls', items: [
+    { to: '/app/inbound', label: 'Overview', icon: LayoutDashboard, end: true }, { to: '/app/inbound/setup', label: 'Setup', icon: ListChecks },
+    { to: '/app/inbound/appointments', label: 'Appointments', icon: CalendarCheck }, { to: '/app/inbound/requests', label: 'Follow-ups', icon: ClipboardList },
+    { to: '/app/inbound/calls', label: 'Call history', icon: History },
+  ] },
+  // Service 2: the AI calls leads and contact lists.
+  { title: 'Outgoing calls', items: [
+    { to: '/app/outbound', label: 'Overview', icon: LayoutDashboard, end: true }, { to: '/app/leads', label: 'Leads', icon: Users },
+    { to: '/app/campaigns', label: 'Campaigns', icon: Megaphone }, { to: '/app/outbound/calls', label: 'Call history', icon: History },
+  ] },
   { title: 'AI agents', items: [{ to: '/app/agents', label: 'Your agents', icon: Bot, end: true }, { to: '/app/agents/new', label: 'Create an agent', icon: Plus }] },
-  { title: 'Results', items: [{ to: '/app/calls', label: 'Calls', icon: PhoneCall }, { to: '/app/leads', label: 'Leads', icon: Users }] },
-  { title: 'Outreach', items: [{ to: '/app/campaigns', label: 'Campaigns', icon: Megaphone }] },
-  { title: 'Workspace', items: [{ to: '/app/billing', label: 'Billing', icon: CreditCard }, { to: '/app/settings', label: 'Settings', icon: Settings }, { to: '/docs', label: 'Developers', icon: BookOpen }] },
+  { title: 'Workspace', items: [{ to: '/app/integrations', label: 'Integrations', icon: Plug }, { to: '/app/billing', label: 'Billing', icon: CreditCard }, { to: '/app/settings', label: 'Settings', icon: Settings }] },
 ]
 const ADMIN_GROUP = { title: 'Admin', items: [
   { to: '/admin', label: 'Overview', icon: Gauge, end: true }, { to: '/admin/users', label: 'Users', icon: ShieldCheck },
-  { to: '/admin/calls', label: 'All calls', icon: PhoneCall }, { to: '/admin/agents', label: 'All agents', icon: Bot }, { to: '/admin/costs', label: 'Costs', icon: IndianRupee },
+  { to: '/admin/dial', label: 'Call a number', icon: PhoneOutgoing }, { to: '/admin/bulk', label: 'Bulk calls', icon: Megaphone }, { to: '/admin/leads', label: 'Leads', icon: ListChecks }, { to: '/admin/incoming', label: 'Incoming calls', icon: PhoneIncoming }, { to: '/admin/calls', label: 'All calls', icon: PhoneCall }, { to: '/admin/agents', label: 'All agents', icon: Bot }, { to: '/admin/numbers', label: 'Phone numbers', icon: Hash }, { to: '/admin/costs', label: 'Costs', icon: IndianRupee },
 ] }
 
 function Sidebar({ onNav }: { onNav?: () => void }) {
@@ -58,7 +67,7 @@ function Sidebar({ onNav }: { onNav?: () => void }) {
   )
 }
 
-const TABS = [['/app', 'Home', Home, true], ['/app/agents', 'Agents', Bot, false], ['/app/calls', 'Calls', PhoneCall, false], ['/app/leads', 'Leads', Users, false]] as const
+const TABS = [['/app', 'Home', Home, true], ['/app/agents', 'Agents', Bot, false], ['/app/inbound', 'Incoming', PhoneIncoming, false], ['/app/outbound', 'Outgoing', PhoneOutgoing, false]] as const
 const ADMIN_TABS = [['/admin', 'Overview', Gauge, true], ['/admin/users', 'Users', ShieldCheck, false], ['/admin/calls', 'Calls', PhoneCall, false], ['/admin/costs', 'Costs', IndianRupee, false]] as const
 
 export function AppLayout() {

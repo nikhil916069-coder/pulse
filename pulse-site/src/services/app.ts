@@ -2,14 +2,28 @@
 import { auth, http } from './api'
 import type { User } from '../types'
 
-export type AgentRec = { id: string; name: string; objective: string; instructions: string; greeting: string; voice: string; language: string; transfer_number: string | null; active: number; created_at: string; engine?: 'sarvam' | 'gemini' }
+export type AgentRec = { id: string; name: string; objective: string; instructions: string; greeting: string; voice: string; language: string; transfer_number: string | null; active: number; created_at: string; engine?: 'sarvam' | 'gemini' | 'cartesia' | 'deepgram' }
 export type AgentTemplate = { key: string; name: string; language: string; languageName: string; engine: 'gemini'; voice: string; about: string; added: boolean }
 export type CallRec = {
   id: string; agent_id: string; agent_name: string | null; direction: string; to_number: string; provider: string; status: string
   outcome: string | null; summary: string | null; lead_score: number | null; duration_sec: number; recording: number; created_at: string
-  lead_name?: string | null; contact_name?: string | null
+  lead_name?: string | null; contact_name?: string | null; intent?: string | null; human_needed?: number
 }
-export type CallDetail = CallRec & { transcript: { role: 'agent' | 'caller'; text: string }[] }
+export type CallBooking = { id: string; name: string; phone: string; programme: string | null; date: string; time: string; address: string | null; status: string }
+export type SupportRequest = { id: string; call_id?: string | null; kind: string; name: string; phone: string; details: string; status: 'open' | 'done'; created_at: string }
+export type CallDetail = CallRec & {
+  transcript: { role: 'agent' | 'caller'; text: string }[]
+  business_number?: string | null; requirement?: string | null; transferred?: number; bookings?: CallBooking[]; requests?: SupportRequest[]
+}
+export type InboundSummary = { totalCalls: number; answered: number; missed: number; aiResolved: number; transferred: number; totalSeconds: number; newEnquiries: number; newBookings: number; complaints: number; callbacks: number; openRequests: number }
+export type InboundCall = { id: string; to_number: string; business_number: string | null; status: string; outcome: string | null; intent: string | null; summary: string | null; requirement: string | null; human_needed: number; transferred: number; duration_sec: number; recording: number; created_at: string; agent_name: string | null; lead_name: string | null }
+export type BusinessNumber = { id: string; number: string; label: string; provider: string; active: number; agent_id: string | null; agent_name: string | null; agent_engine: string | null; can_transfer: number }
+export type BusinessProfile = { about: string; greeting: string; hours: string; locations: string; contact: string; policies: string; faq: string; booking_info: string; open_days: string; open_hour: number; close_hour: number; slot_minutes: number; slot_capacity: number; updated_at?: string }
+export type ServiceRec = { id: string; name: string; description: string; price: string; duration_min: number | null; active: number }
+export type Booking = CallBooking & { call_id: string | null; notes: string | null; created_at: string }
+export type Alert = { id: string; kind: string; title: string; body: string; link: string | null; read: number; created_at: string }
+/** Labels for the follow-ups the agent records. */
+export const REQUEST_LABEL: Record<string, string> = { callback: 'Call back', complaint: 'Complaint', refund: 'Refund', billing: 'Billing', support: 'Support', order: 'Order status', feedback: 'Feedback' }
 export const STAGES = ['New', 'Contacted', 'Qualified', 'Meeting booked', 'Won', 'Lost'] as const
 export type Stage = (typeof STAGES)[number]
 export type Lead = { id: string; name: string; phone: string; email: string | null; company: string | null; source: string; stage: Stage; value: number; notes: string; last_call_id: string | null; last_outcome: string | null; created_at: string; updated_at: string }
@@ -37,7 +51,7 @@ export const app = {
     return r
   },
 
-  metrics: (range = '30d') => http<Metrics>(`/analytics?range=${range}`),
+  metrics: (range = '30d', direction?: 'inbound' | 'outbound') => http<Metrics>(`/analytics?range=${range}${direction ? `&direction=${direction}` : ''}`),
   agents: () => http<AgentRec[]>('/agents'),
   saveAgent: (a: Partial<AgentRec>) => (a.id ? http<AgentRec>(`/agents/${a.id}`, { method: 'PUT', ...json(a) }) : http<AgentRec>('/agents', { method: 'POST', ...json(a) })),
   deleteAgent: (id: string) => http(`/agents/${id}`, { method: 'DELETE' }),
@@ -61,6 +75,24 @@ export const app = {
   updateLead: (id: string, l: Partial<Lead>) => http<Lead>(`/crm/leads/${id}`, { method: 'PATCH', ...json(l) }),
   deleteLead: (id: string) => http(`/crm/leads/${id}`, { method: 'DELETE' }),
   callLead: (id: string, agentId: string, provider?: string) => http<{ id: string; provider: string }>(`/crm/leads/${id}/call`, { method: 'POST', ...json({ agentId, provider }) }),
+
+  inboundSummary: (range = '30d') => http<InboundSummary>(`/inbound/summary?range=${range}`),
+  inboundCalls: () => http<InboundCall[]>('/inbound/calls'),
+  numbers: () => http<BusinessNumber[]>('/inbound/numbers'),
+  numberRequest: () => http<{ id: string; message: string; created_at: string } | null>('/inbound/number-request'),
+  requestNumber: (message: string) => http('/inbound/number-request', { method: 'POST', ...json({ message }) }),
+  setNumberAgent: (id: string, agentId: string) => http(`/inbound/numbers/${id}`, { method: 'PUT', ...json({ agentId }) }),
+  business: () => http<BusinessProfile>('/business'),
+  saveBusiness: (b: BusinessProfile) => http<BusinessProfile>('/business', { method: 'PUT', ...json(b) }),
+  services: () => http<ServiceRec[]>('/services'),
+  saveService: (s: Partial<ServiceRec>) => (s.id ? http<ServiceRec>(`/services/${s.id}`, { method: 'PUT', ...json(s) }) : http<ServiceRec>('/services', { method: 'POST', ...json(s) })),
+  deleteService: (id: string) => http(`/services/${id}`, { method: 'DELETE' }),
+  requests: (status: 'open' | 'done' | 'all' = 'open') => http<SupportRequest[]>(`/requests?status=${status}`),
+  setRequest: (id: string, status: 'open' | 'done') => http(`/requests/${id}`, { method: 'PATCH', ...json({ status }) }),
+  bookings: () => http<Booking[]>('/bookings'),
+  setBooking: (id: string, status: 'confirmed' | 'cancelled' | 'done') => http(`/bookings/${id}`, { method: 'PATCH', ...json({ status }) }),
+  alerts: () => http<{ unread: number; items: Alert[] }>('/notifications'),
+  readAlerts: () => http('/notifications/read', { method: 'POST', body: '{}' }),
 
   campaigns: () => http<CampaignRec[]>('/campaigns'),
   createCampaign: (b: { name: string; agentId: string; provider?: string; contacts: { name: string; phone: string; city?: string }[] }) => http<{ id: string; added: number; skipped: number }>('/campaigns', { method: 'POST', ...json(b) }),

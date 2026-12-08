@@ -4,8 +4,9 @@
 import { config, features } from '../config.ts'
 import { startOutboundCall } from './twilio.ts'
 import { startExotelCall } from './exotel.ts'
+import { startPlivoCall } from './plivo.ts'
 
-export type PhoneProviderId = 'twilio' | 'exotel'
+export type PhoneProviderId = 'twilio' | 'exotel' | 'plivo'
 type PhoneProvider = {
   id: PhoneProviderId
   label: string
@@ -17,6 +18,7 @@ type PhoneProvider = {
 
 export const PROVIDERS: PhoneProvider[] = [
   { id: 'twilio', label: 'Twilio', about: 'Live calls worldwide, including India', ready: features.twilio, dial: (to, id) => startOutboundCall(to, id) },
+  { id: 'plivo', label: 'Plivo', about: 'Live calls in India and worldwide', ready: features.plivo, dial: (to, id) => startPlivoCall(to, id) },
   { id: 'exotel', label: 'Exotel', about: 'Indian numbers (ExoPhone caller ID)', ready: features.exotel, dial: (to, id) => startExotelCall(to, id) },
 ]
 

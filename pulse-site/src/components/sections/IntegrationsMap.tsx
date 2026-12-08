@@ -22,7 +22,7 @@ export function IntegrationsMap() {
     <section id="integrations" className="py-24 sm:py-28">
       <div className="container-x">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <SectionHead title="Plugs into the tools you already run" lead="Calendars, CRMs, sheets and messaging. Anything else connects through webhooks or the API." />
+          <SectionHead title="Plugs into the tools you already run" lead="Calendars, CRMs, sheets and messaging. Need another? Ask us and we connect it for you." />
           <Button to="/integrations" variant="ghost">See all integrations</Button>
         </div>
 

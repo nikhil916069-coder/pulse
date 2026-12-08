@@ -1,3 +1,5 @@
+import { CARTESIA_VOICES, isCartesiaVoice } from '../lib/cartesialive.ts'
+import { DEEPGRAM_VOICES, isDeepgramVoice } from '../lib/deepgramlive.ts'
 import { randomUUID } from 'node:crypto'
 // REST API used by the frontend. All routes except auth/leads/health need a Bearer token.
 import { Router } from 'express'
@@ -9,9 +11,12 @@ import { SPEAKERS } from '../lib/liveagent.ts'
 import { adminPasswordMatches, hashPassword, requireAuth, signAdminToken, signToken, verifyPassword, type AuthedRequest } from '../lib/auth.ts'
 import { HttpError, fields, wrap } from '../lib/http.ts'
 import { checkAdminPassword, clientIp } from '../lib/guard.ts'
-import { cannotDial, createCall, type AgentRow } from '../lib/calls.ts'
+import { cannotDial, createCall, ensureLead, type AgentRow } from '../lib/calls.ts'
 import { pickProvider, providerList } from '../lib/telephony.ts'
 import { readRecording } from '../lib/recorder.ts'
+import { inboundApi } from './inbound.ts'
+import { integrationsApi } from './integrations.ts'
+import { emit } from '../integrations/events.ts'
 
 export const api = Router()
 type UserRow = { id: string; name: string; email: string; business: string; password_hash: string; plan: string; role: string; subscription: string; paid_until: string | null }
@@ -137,6 +142,16 @@ api.post('/leads', wrap((req, res) => {
 /* ---------- everything below requires auth ---------- */
 // Public: client agents shown in the website's live phone demo.
 api.use(requireAuth)
+// Every signed-in change counts against a per-account budget, so a stolen session or a runaway script cannot flood the server.
+const writes = new Map<string, { n: number; t: number }>()
+api.use((req, _res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD') return next()
+  const key = uidOf(req), now = Date.now(), w = writes.get(key)
+  if (writes.size > 20000) for (const [k, v] of writes) if (now - v.t > 60_000) writes.delete(k)
+  if (w && now - w.t < 60_000) { if (++w.n > 120) return next(new HttpError(429, 'Too many changes in a minute. Wait a moment and try again.')) }
+  else writes.set(key, { n: 1, t: now })
+  next()
+})
 
 /* calling providers: names and status only (never keys or numbers) */
 api.get('/calling/providers', (_req, res) => res.json(providerList()))
@@ -151,9 +166,9 @@ api.get('/billing', wrap((req, res) => {
   res.json({ user: publicUser(user), paid: isPaid(user.id), month: { calls: month.calls, minutes: Math.round(month.secs / 6) / 10 }, requests, payments, freeCallSeconds: 30 })
 }))
 api.post('/billing/request', wrap((req, res) => {
-  const f = fields(req.body, { plan: { required: true, oneOf: ['starter', 'pro', 'business', 'enterprise'] }, message: { max: 1000 } })
+  const f = fields(req.body, { plan: { required: true, oneOf: ['standard', 'premium', 'custom'] }, message: { max: 1000 } })
   rateLimit(`upgrade:${uidOf(req)}`)
-  if (q.get("SELECT 1 FROM upgrade_requests WHERE user_id = ? AND status = 'open'", uidOf(req))) throw new HttpError(409, 'You already have an upgrade request open. Our team will contact you shortly.')
+  if (q.get("SELECT 1 FROM upgrade_requests WHERE user_id = ? AND status = 'open' AND plan != 'phone-number'", uidOf(req))) throw new HttpError(409, 'You already have an upgrade request open. Our team will contact you shortly.')
   q.run('INSERT INTO upgrade_requests (id, user_id, plan, message) VALUES (?,?,?,?)', uid('upg'), uidOf(req), f.plan, f.message || null)
   res.status(201).json({ ok: true })
 }))
@@ -177,9 +192,9 @@ api.post('/auth/password', wrap((req, res) => {
 
 /* agents */
 api.get('/agents', wrap((req, res) => res.json(q.all('SELECT * FROM agents WHERE user_id = ? ORDER BY created_at', uidOf(req)))))
-const agentRules = { name: { required: true, max: 40 }, objective: { required: true, max: 400 }, instructions: { max: 6000 }, greeting: { max: 400 }, voice: { max: 60 }, language: { max: 10 }, transfer_number: { phone: true }, engine: { oneOf: ['sarvam', 'gemini'] } }
+const agentRules = { name: { required: true, max: 40 }, objective: { required: true, max: 400 }, instructions: { max: 6000 }, greeting: { max: 400 }, voice: { max: 60 }, language: { max: 10 }, transfer_number: { phone: true }, engine: { oneOf: ['sarvam', 'gemini', 'cartesia', 'deepgram'] } }
 /** Each engine has its own voices: Sarvam Bulbul speakers or Gemini prebuilt voices. */
-const voiceFor = (engine: string, voice: string) => engine === 'gemini' ? (isGeminiVoice(voice) ? voice : 'Puck') : (SPEAKERS.has(voice?.toLowerCase()) ? voice.toLowerCase() : 'priya')
+const voiceFor = (engine: string, voice: string) => engine === 'deepgram' ? (isDeepgramVoice(voice) ? voice : DEEPGRAM_VOICES[0][0]) : engine === 'cartesia' ? (isCartesiaVoice(voice) ? voice : CARTESIA_VOICES[0][0]) : engine === 'gemini' ? (isGeminiVoice(voice) ? voice : 'Puck') : (SPEAKERS.has(voice?.toLowerCase()) ? voice.toLowerCase() : 'priya')
 api.post('/agents', wrap((req, res) => {
   const f = fields(req.body, agentRules)
   const id = uid('agt')
@@ -240,6 +255,7 @@ api.post('/campaigns', wrap((req, res) => {
     const phone = String(c.phone ?? '').replace(/[\s-]/g, '')
     if (!/^\+[1-9]\d{7,14}$/.test(phone)) continue
     q.run('INSERT INTO contacts (id, user_id, campaign_id, name, phone, city) VALUES (?,?,?,?,?,?)', uid('ct'), uidOf(req), id, String(c.name ?? '').slice(0, 100) || 'Unknown', phone, String(c.city ?? '').slice(0, 60))
+    ensureLead(uidOf(req), phone, { name: String(c.name ?? ''), city: String(c.city ?? ''), source: `List: ${f.name}`, campaignId: id })
     added++
   }
   if (!added) { q.run('DELETE FROM campaigns WHERE id = ?', id); throw new HttpError(400, 'No valid phone numbers. Use international format, e.g. +919876543210.') }
@@ -250,6 +266,7 @@ for (const [action, status] of [['start', 'Running'], ['pause', 'Paused']] as co
     if (action === 'start') requirePaid(req, 'Running a calling campaign')
     const r = q.run("UPDATE campaigns SET status = ? WHERE id = ? AND user_id = ? AND status != 'Completed'", status, String(req.params.id), uidOf(req))
     if (!r.changes) throw new HttpError(404, 'Campaign not found or already completed.')
+    if (action === 'start') emit(uidOf(req), 'campaign.started', { campaign_id: String(req.params.id) })
     res.json({ ok: true, status })
   }))
 }
@@ -275,11 +292,12 @@ api.patch('/bookings/:id', wrap((req, res) => {
   if (!['confirmed', 'cancelled', 'done'].includes(status)) throw new HttpError(400, 'status must be confirmed, cancelled or done.')
   const r = q.run('UPDATE bookings SET status = ? WHERE id = ? AND user_id = ?', status, String(req.params.id), uidOf(req))
   if (!r.changes) throw new HttpError(404, 'Booking not found.')
+  if (status === 'cancelled') emit(uidOf(req), 'appointment.cancelled', { booking_id: String(req.params.id), cancelled_by: 'business' })
   res.json({ ok: true })
 }))
 
 api.get('/calls', wrap((req, res) => {
-  const rows = q.all(`SELECT c.id, c.agent_id, a.name AS agent_name, c.campaign_id, c.direction, c.to_number, c.provider, c.status, c.outcome, c.summary, c.lead_score, c.duration_sec, c.recording, c.created_at,
+  const rows = q.all(`SELECT c.id, c.agent_id, a.name AS agent_name, c.campaign_id, c.direction, c.to_number, c.provider, c.status, c.outcome, c.summary, c.lead_score, c.duration_sec, c.recording, c.created_at, c.intent, c.human_needed,
       (SELECT name FROM crm_leads l WHERE l.user_id = c.user_id AND l.phone = c.to_number LIMIT 1) AS lead_name,
       (SELECT name FROM contacts ct WHERE ct.id = c.contact_id) AS contact_name
     FROM calls c LEFT JOIN agents a ON a.id = c.agent_id WHERE c.user_id = ? ORDER BY c.created_at DESC LIMIT 300`, uidOf(req))
@@ -293,11 +311,14 @@ api.get('/calls/:id/recording', wrap((req, res) => {
   res.type('audio/wav').send(wav)
 }))
 api.get('/calls/:id', wrap((req, res) => {
-  const row = q.get<Record<string, unknown>>(`SELECT id, agent_id, contact_id, campaign_id, direction, to_number, provider, status, outcome, summary, lead_score,
-      duration_sec, recording, transcript, created_at, ended_at FROM calls WHERE id = ? AND user_id = ?`, String(req.params.id), uidOf(req))
+  const row = q.get<Record<string, unknown>>(`SELECT id, agent_id, contact_id, campaign_id, direction, to_number, business_number, provider, status, outcome, summary, lead_score,
+      intent, requirement, human_needed, transferred, duration_sec, recording, transcript, created_at, ended_at FROM calls WHERE id = ? AND user_id = ?`, String(req.params.id), uidOf(req))
   if (!row) throw new HttpError(404, 'Call not found.')
   const agent = q.get<{ name: string }>('SELECT name FROM agents WHERE id = ?', String(row.agent_id))
-  res.json({ ...row, agent_name: agent?.name ?? null, transcript: JSON.parse(String(row.transcript)) })
+  // What the call produced: appointments booked and follow-ups for the team.
+  const bookings = q.all('SELECT id, name, phone, programme, date, time, address, status FROM bookings WHERE call_id = ? AND user_id = ?', String(row.id), uidOf(req))
+  const requests = q.all('SELECT id, kind, name, phone, details, status, created_at FROM support_requests WHERE call_id = ? AND user_id = ?', String(row.id), uidOf(req))
+  res.json({ ...row, agent_name: agent?.name ?? null, transcript: JSON.parse(String(row.transcript)), bookings, requests })
 }))
 api.post('/calls', wrap(async (req, res) => {
   requirePaid(req, 'Calling phone numbers')
@@ -314,16 +335,18 @@ api.post('/calls', wrap(async (req, res) => {
 api.get('/analytics', wrap((req, res) => {
   const range = req.query.range === '90d' ? 90 : req.query.range === '30d' ? 30 : 7
   const since = `-${range} days`
+  // Incoming and outgoing are two separate services: each dashboard asks for its own numbers.
+  const dir = req.query.direction === 'inbound' ? "AND direction = 'inbound'" : req.query.direction === 'outbound' ? "AND direction = 'outbound'" : ''
   const agg = q.get<{ total: number; connected: number; qualified: number; booked: number; avg: number | null }>(`SELECT COUNT(*) total,
       SUM(CASE WHEN outcome IS NOT NULL AND outcome != 'No answer' THEN 1 ELSE 0 END) connected,
       SUM(CASE WHEN outcome IN ('Qualified','Booked') THEN 1 ELSE 0 END) qualified,
       SUM(CASE WHEN outcome = 'Booked' THEN 1 ELSE 0 END) booked,
       AVG(CASE WHEN duration_sec > 0 THEN duration_sec END) avg
-    FROM calls WHERE user_id = ? AND created_at >= datetime('now', ?)`, uidOf(req), since)!
+    FROM calls WHERE user_id = ? AND created_at >= datetime('now', ?) ${dir}`, uidOf(req), since)!
   const bucket = range === 7 ? "strftime('%Y-%m-%d', created_at)" : range === 30 ? "strftime('%Y-W%W', created_at)" : "strftime('%Y-%m', created_at)"
   const daily = q.all<{ day: string; calls: number; connected: number }>(`SELECT ${bucket} day, COUNT(*) calls,
       SUM(CASE WHEN outcome IS NOT NULL AND outcome != 'No answer' THEN 1 ELSE 0 END) connected
-    FROM calls WHERE user_id = ? AND created_at >= datetime('now', ?) GROUP BY day ORDER BY day`, uidOf(req), since)
+    FROM calls WHERE user_id = ? AND created_at >= datetime('now', ?) ${dir} GROUP BY day ORDER BY day`, uidOf(req), since)
   const connected = agg.connected ?? 0
   res.json({
     totalCalls: agg.total ?? 0, connected, qualified: agg.qualified ?? 0, booked: agg.booked ?? 0,
@@ -348,6 +371,7 @@ api.post('/crm/leads', wrap((req, res) => {
   const id = uid('ld')
   q.run('INSERT INTO crm_leads (id, user_id, name, phone, email, company, source, stage, value, notes) VALUES (?,?,?,?,?,?,?,?,?,?)',
     id, uidOf(req), f.name, f.phone, f.email || null, f.company || null, f.source || 'Manual', f.stage || 'New', money(f.value), f.notes)
+  emit(uidOf(req), 'lead.created', { lead_id: id, name: f.name, phone: f.phone, email: f.email || null, company: f.company || null, source: f.source || 'Manual' })
   res.status(201).json(q.get('SELECT * FROM crm_leads WHERE id = ?', id))
 }))
 api.post('/crm/leads/import', wrap((req, res) => {
@@ -358,8 +382,10 @@ api.post('/crm/leads/import', wrap((req, res) => {
   for (const r of rows) {
     const phone = String(r.phone ?? '').replace(/[\s-]/g, '')
     if (!/^\+[1-9]\d{7,14}$/.test(phone)) continue
-    q.run('INSERT INTO crm_leads (id, user_id, name, phone, email, company, source) VALUES (?,?,?,?,?,?,?)', uid('ld'), uidOf(req),
+    const leadId = uid('ld')
+    q.run('INSERT INTO crm_leads (id, user_id, name, phone, email, company, source) VALUES (?,?,?,?,?,?,?)', leadId, uidOf(req),
       String(r.name ?? '').slice(0, 100) || 'Unknown', phone, String(r.email ?? '').slice(0, 160) || null, String(r.company ?? '').slice(0, 120) || null, 'Import')
+    emit(uidOf(req), 'lead.created', { lead_id: leadId, name: String(r.name ?? '').slice(0, 100) || 'Unknown', phone, source: 'Import' })
     added++
   }
   res.status(201).json({ added, skipped: rows.length - added })
@@ -369,6 +395,7 @@ api.patch('/crm/leads/:id', wrap((req, res) => {
   const f = fields({ ...l, ...req.body, value: String(req.body?.value ?? l.value) }, leadRules)
   q.run("UPDATE crm_leads SET name=?, phone=?, email=?, company=?, source=?, stage=?, value=?, notes=?, updated_at=datetime('now') WHERE id=?",
     f.name, f.phone, f.email || null, f.company || null, f.source || 'Manual', f.stage || 'New', money(f.value), f.notes, String(l.id))
+  emit(uidOf(req), 'lead.updated', { lead_id: l.id, stage: f.stage || 'New', previous_stage: l.stage })
   res.json(q.get('SELECT * FROM crm_leads WHERE id = ?', String(l.id)))
 }))
 api.delete('/crm/leads/:id', wrap((req, res) => {
@@ -387,3 +414,8 @@ api.post('/crm/leads/:id/call', wrap(async (req, res) => {
   q.run("UPDATE crm_leads SET last_call_id = ?, stage = CASE WHEN stage = 'New' THEN 'Contacted' ELSE stage END, updated_at = datetime('now') WHERE id = ?", id, String(l.id))
   res.status(202).json({ id, provider: q.get<{ provider: string }>('SELECT provider FROM calls WHERE id = ?', id)?.provider })
 }))
+
+/* ---------- incoming calls: dashboard, numbers, knowledge base, services, requests, alerts ---------- */
+api.use(inboundApi)
+/* ---------- Integration Hub: Sheets, CRM, WhatsApp, Calendar, webhooks, API keys ---------- */
+api.use(integrationsApi)

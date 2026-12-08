@@ -4,9 +4,10 @@
 import WebSocket from 'ws'
 import { config } from '../config.ts'
 import { q } from '../db.ts'
+import { recordingReady } from '../integrations/events.ts'
 import { agentKit } from './agentkit.ts'
 import { agentProfile, appendTurn, greetingFor, type AgentRow } from './calls.ts'
-import type { LiveEvents } from './liveagent.ts'
+import type { LiveOptions } from './liveagent.ts'
 import { createRecorder } from './recorder.ts'
 import { addUsage } from './usage.ts'
 
@@ -54,8 +55,8 @@ function resampler(rate: 8000 | 16000) {
   }
 }
 
-export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; callId?: string; maxSeconds?: number } & LiveEvents) {
-  const kit = agentKit(agent)
+export function startGeminiLiveAgent(agent: AgentRow, opts: LiveOptions) {
+  const kit = agentKit(agent, { inbound: opts.inbound, callId: opts.callId, canTransfer: opts.canTransfer })
   const voice = isGeminiVoice(agent.voice) ? agent.voice : config.geminiLive.voice
   const rec = opts.callId ? createRecorder(opts.rate) : null
   const toRate = resampler(opts.rate)
@@ -63,6 +64,8 @@ export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000
   const used = { in: 0, out: 0, exact: false, callerBytes: 0, agentBytes: 0 }
   let closed = false, ready = false, callerSpoke = false
   let agentText = '', callerText = ''
+  let playUntil = 0                    // when the agent audio already sent finishes playing on the caller's side
+  let transferAt: ReturnType<typeof setTimeout> | null = null
   let early: Buffer[] = []   // caller audio that arrives before the connection is ready
 
   const flushCaller = () => { const t = callerText.trim(); callerText = ''; if (!t) return; if (opts.callId) appendTurn(opts.callId, { role: 'caller', text: t }); opts.onTranscript?.('caller', t) }
@@ -76,6 +79,7 @@ export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000
     if (closed) return
     closed = true
     clearTimeout(limit)
+    if (transferAt) clearTimeout(transferAt)
     flushCaller(); flushAgent()
     try { live.close() } catch { /* closed */ }
     console.log('[gemini-live] ended', opts.callId ?? 'demo', why)
@@ -84,7 +88,7 @@ export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000
       const estIn = Math.round((used.callerBytes / 2 / opts.rate) * 25), estOut = Math.round((used.agentBytes / 2 / opts.rate) * 25)
       addUsage({ callId: opts.callId, kind: 'live', provider: 'gemini', units: used.exact ? used.in : estIn, unitsOut: used.exact ? used.out : estOut, exact: used.exact })
       q.run("UPDATE calls SET engines = 'gemini-live' WHERE id = ?", opts.callId)
-      try { if (rec?.save(opts.callId)) q.run('UPDATE calls SET recording = 1 WHERE id = ?', opts.callId) } catch (e) { console.warn('[gemini-live] could not save recording:', (e as Error).message) }
+      try { if (rec?.save(opts.callId)) { q.run('UPDATE calls SET recording = 1 WHERE id = ?', opts.callId); recordingReady(opts.callId) } } catch (e) { console.warn('[gemini-live] could not save recording:', (e as Error).message) }
     }
     opts.onEnd(why)
   }
@@ -94,7 +98,9 @@ export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000
     setup: {
       model: `models/${AGENT_MODEL}`,
       generationConfig: { responseModalities: ['AUDIO'], ...thinkingFor(AGENT_MODEL), speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
-      systemInstruction: { parts: [{ text: `${kit.prompt}\n${INDIAN_STYLE}\n\nMain language for this call: ${languageName(agent.language)}. Start in it; switch only if the caller does.` }] },
+      systemInstruction: { parts: [{ text: `${kit.prompt}${opts.inbound ? '\n- When the call is over, say goodbye and then call end_call.' : ''}\n${INDIAN_STYLE}\n\n- Speak at a brisk, lively pace, a little faster than normal, with no long pauses between words.
+
+Main language for this call: ${languageName(agent.language)}. Start in it; switch only if the caller does.` }] },
       tools: [{ functionDeclarations: [{ name: 'end_call', description: 'Hang up the call after saying goodbye.' }, ...kit.tools] }],
       // Let the caller finish their sentence (a short thinking pause does not cut them off), then reply.
       realtimeInputConfig: { automaticActivityDetection: { startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH', endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', prefixPaddingMs: 150, silenceDurationMs: 550 } },
@@ -108,7 +114,7 @@ export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000
     try { m = JSON.parse(String(data)) } catch { return }
     if (m.setupComplete) {
       ready = true
-      const greeting = greetingFor(agent, agentProfile(agent).business)
+      const greeting = kit.greeting
       send({ clientContent: { turns: [{ role: 'user', parts: [{ text: `The call has just connected. Greet the person now, in your Indian style, by saying: "${greeting}"` }] }], turnComplete: true } })
       for (const pcm of early) sendAudio(pcm)
       early = []
@@ -121,20 +127,29 @@ export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000
     }
     const sc = m.serverContent
     if (sc) {
-      if (sc.interrupted) { rec?.clear(); opts.onClear(); flushAgent() }
+      if (sc.interrupted) { rec?.clear(); opts.onClear(); flushAgent(); playUntil = 0 }
       for (const p of sc.modelTurn?.parts ?? []) {
         if (!p.inlineData?.data) continue
         if (callerText) flushCaller()
         const pcm = toRate(Buffer.from(p.inlineData.data, 'base64'))
-        if (pcm.length) { used.agentBytes += pcm.length; rec?.agent(pcm); opts.onAudio(pcm) }
+        if (pcm.length) { used.agentBytes += pcm.length; playUntil = Math.max(playUntil, Date.now()) + (pcm.length / 2 / opts.rate) * 1000; rec?.agent(pcm); opts.onAudio(pcm) }
       }
       if (sc.inputTranscription?.text) { if (agentText) flushAgent(); callerText += sc.inputTranscription.text; callerSpoke = true }
       if (sc.outputTranscription?.text) agentText += sc.outputTranscription.text
-      if (sc.turnComplete) flushAgent()
+      if (sc.turnComplete) { flushAgent(); if (wantTransfer) scheduleTransfer(300) }
     }
     const calls: { id: string; name: string; args?: Record<string, unknown> }[] = m.toolCall?.functionCalls ?? []
     const work = calls.filter((f) => f.name !== 'end_call')
-    if (work.length) send({ toolResponse: { functionResponses: work.map((f) => ({ id: f.id, name: f.name, response: kit.runTool(f.name, f.args ?? {}, opts.callId ?? null) })) } })
+    if (work.length) {
+      void (async () => {
+        // Tools may look outside (the business's Google Calendar), so their answers are awaited before replying.
+        const responses = await Promise.all(work.map(async (f) => ({ id: f.id, name: f.name, response: await Promise.resolve(kit.runTool(f.name, f.args ?? {}, opts.callId ?? null)).catch(() => ({ error: 'The tool failed. Apologise and offer a callback.' } as Record<string, unknown>)) })))
+        if (closed) return
+        send({ toolResponse: { functionResponses: responses } })
+        // Hand-over to a person: wait for the agent's last words to finish playing, then let the phone line take the call.
+        if (responses.some((r) => r.response.transfer === true)) { wantTransfer = true; scheduleTransfer(6000) }
+      })()
+    }
     const end = calls.find((f) => f.name === 'end_call')
     if (end && !callerSpoke && Date.now() - startedAt < 20000) {
       send({ toolResponse: { functionResponses: [{ id: end.id, name: 'end_call', response: { result: 'Not yet: the caller has not answered. Keep listening.' } }] } })
@@ -143,6 +158,15 @@ export function startGeminiLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000
       setTimeout(() => finish('agent ended the call'), 2500)   // let the goodbye finish playing
     }
   })
+  let wantTransfer = false
+  function scheduleTransfer(extra: number) {
+    if (transferAt) clearTimeout(transferAt)
+    transferAt = setTimeout(() => {
+      if (closed) return
+      flushAgent()
+      void Promise.resolve(opts.onTransfer?.()).catch(() => {}).finally(() => finish('transferred to a person'))
+    }, Math.max(0, playUntil - Date.now()) + extra)
+  }
   live.on('close', (code, reason) => { if (!closed) { console.warn('[gemini-live] closed', code, String(reason).slice(0, 160)); finish('ai disconnected') } })
   live.on('error', (e) => console.warn('[gemini-live] connection error:', e.message))
 

@@ -65,7 +65,7 @@ export function Pill({ tone = 'mute', children, dot = true, className = '' }: { 
     </span>
   )
 }
-export const outcomeTone = (o: string): Tone => (/Booked/.test(o) ? 'ok' : /Qualified|Running/.test(o) ? 'info' : /Callback|Paused|Scheduled/.test(o) ? 'warn' : /Not/.test(o) ? 'bad' : 'mute')
+export const outcomeTone = (o: string): Tone => (/Booked|Resolved/.test(o) ? 'ok' : /Qualified|Running|Transferred/.test(o) ? 'info' : /Callback|Paused|Scheduled|Unresolved/.test(o) ? 'warn' : /Not|Complaint/.test(o) ? 'bad' : 'mute')
 
 /* ---------- Waveform ---------- */
 export function Waveform({ active = true, bars = 28, className = '', color = 'bg-gold' }: { active?: boolean; bars?: number; className?: string; color?: string }) {

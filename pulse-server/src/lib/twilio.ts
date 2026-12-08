@@ -27,12 +27,37 @@ export async function startOutboundCall(to: string, callId: string): Promise<str
   return data.sid
 }
 
+/** Points a live call at new instructions (used to hand an AI call to a person). */
+export async function redirectCall(callSid: string, url: string) {
+  const res = await fetch(`${API}/Accounts/${config.twilio.accountSid}/Calls/${encodeURIComponent(callSid)}.json`, {
+    method: 'POST',
+    headers: { Authorization: authHeader(), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ Url: url, Method: 'POST' }),
+  })
+  if (!res.ok) throw new Error(`Twilio redirect ${res.status}: ${((await res.json().catch(() => ({}))) as { message?: string }).message ?? ''}`)
+}
+
+/** Hangs up a call, ringing or live. */
+export async function hangupTwilioCall(callSid: string) {
+  const res = await fetch(`${API}/Accounts/${config.twilio.accountSid}/Calls/${encodeURIComponent(callSid)}.json`, {
+    method: 'POST',
+    headers: { Authorization: authHeader(), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ Status: 'completed' }),
+  })
+  if (!res.ok) throw new Error(`Twilio hangup ${res.status}`)
+}
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 export const twiml = {
   /** Stream the call audio both ways to our WebSocket bridge (the agent's own engine), then hang up when the stream ends. */
   liveStream: (wsUrl: string, callId: string, token: string, statusUrl: string) =>
     `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><Stream url="${esc(wsUrl)}" statusCallback="${esc(statusUrl)}" statusCallbackMethod="POST"><Parameter name="call" value="${esc(callId)}"/><Parameter name="t" value="${esc(token)}"/></Stream></Connect><Hangup/></Response>`,
   hangup: () => `<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`,
+  /** Busy tone: the caller hears the line is engaged (no other voice speaks on the call). */
+  busy: () => `<?xml version="1.0" encoding="UTF-8"?><Response><Reject reason="busy"/></Response>`,
+  /** Rings a team member and connects the caller; Twilio reports the result to actionUrl. */
+  dial: (number: string, callerId: string, actionUrl: string) =>
+    `<?xml version="1.0" encoding="UTF-8"?><Response><Dial timeout="25" answerOnBridge="true"${callerId ? ` callerId="${esc(callerId)}"` : ''} action="${esc(actionUrl)}" method="POST"><Number>${esc(number)}</Number></Dial></Response>`,
 }
 
 /** Rejects requests that were not signed by Twilio (X-Twilio-Signature). */
@@ -52,7 +77,7 @@ export function verifyTwilio(req: Request, res: Response, next: NextFunction) {
   })
   // Trial accounts can send requests whose signature doesn't match the fields that arrive. Each call's
   // URLs also carry a per-call secret only Twilio knows, so accept that when the signature fails.
-  const callId = /^\/twilio\/(?:voice|status|stream-status)\/([^/?]+)/.exec(req.originalUrl)?.[1] ?? ''
+  const callId = /^\/twilio\/(?:voice|status|stream-status|transfer|transfer-done)\/([^/?]+)/.exec(req.originalUrl)?.[1] ?? ''
   if (!ok && !validToken(callId, req.query.t)) { console.warn('[twilio] bad signature', req.path); return res.status(403).send('Invalid signature') }
   next()
 }

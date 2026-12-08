@@ -101,7 +101,7 @@ export async function* sarvamChatStream(messages: ChatMsg[], tools: object[], si
   const res = await fetch(`${API}/v1/chat/completions`, {
     method: 'POST',
     headers: { ...headers(), 'content-type': 'application/json' },
-    body: JSON.stringify({ model: config.sarvam.chatModel, stream: true, temperature: 0.2, max_tokens: 250, reasoning_effort: null, messages, ...(tools.length ? { tools } : {}) }),
+    body: JSON.stringify({ model: config.sarvam.chatModel, stream: true, temperature: 0.5, max_tokens: 300, reasoning_effort: null, messages, ...(tools.length ? { tools } : {}) }),
     signal,
   })
   if (!res.ok || !res.body) throw new Error(`Sarvam chat ${res.status}: ${(await res.text()).slice(0, 300)}`)
@@ -154,4 +154,19 @@ export async function sarvamSummary(agent: import('./claude.ts').AgentProfile, t
   const outcomes = ['Booked', 'Qualified', 'Callback', 'Not interested', 'No answer']
   if (!outcomes.includes(s.outcome)) s.outcome = 'Callback'
   return { ...s, usage: data.usage?.prompt_tokens != null ? { in: data.usage.prompt_tokens, out: data.usage.completion_tokens ?? 0, exact: true } : undefined }
+}
+
+/** One JSON answer from Sarvam's chat model (used for incoming-call summaries of Sarvam agents). */
+export async function sarvamJson(system: string, user: string) {
+  const res = await fetch(`${API}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { ...headers(), 'content-type': 'application/json' },
+    body: JSON.stringify({ model: config.sarvam.chatModel, temperature: 0.1, max_tokens: 600, reasoning_effort: null, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+    signal: AbortSignal.timeout(20000),
+  })
+  const data = await res.json().catch(() => ({})) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } }
+  if (!res.ok) throw new Error(`Sarvam ${res.status}: ${data.error?.message ?? 'failed'}`)
+  const text = data.choices?.[0]?.message?.content ?? ''
+  const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as Record<string, unknown>
+  return { json, usage: data.usage?.prompt_tokens != null ? { in: data.usage.prompt_tokens, out: data.usage.completion_tokens ?? 0, exact: true } : undefined }
 }

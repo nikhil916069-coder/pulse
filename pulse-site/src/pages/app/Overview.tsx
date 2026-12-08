@@ -1,107 +1,94 @@
-import { useEffect, useState } from 'react'
+// Home: the two services side by side. Incoming = customers call your number and the AI answers.
+// Outgoing = the AI calls your leads. Each card shows where it stands and the next thing to do.
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bot, PhoneCall, Users } from 'lucide-react'
+import { ArrowRight, Check, PhoneIncoming, PhoneOutgoing } from 'lucide-react'
 import { auth } from '../../services/api'
-import { app, fmtDur, fmtWhen, type CallRec, type Lead, type Metrics } from '../../services/app'
+import { app, type AgentRec, type BusinessNumber, type BusinessProfile, type InboundSummary, type Lead, type Metrics, type ServiceRec } from '../../services/app'
 import { Card, Page } from '../../components/app/AppLayout'
-import { Button, Pill, outcomeTone } from '../../components/ui'
+import { Button, cx } from '../../components/ui'
 import { useSeo } from '../../hooks/useSeo'
+import { setupSteps } from './Setup'
 
 export default function Overview() {
   useSeo('Home', 'Your Pulse workspace.')
   const user = auth.current()
-  const [m, setM] = useState<Metrics | null>(null)
-  const [calls, setCalls] = useState<CallRec[]>([])
-  const [leads, setLeads] = useState<Lead[]>([])
-  const [range, setRange] = useState('30d')
-  useEffect(() => { void app.metrics(range).then(setM).catch(() => {}) }, [range])
-  useEffect(() => { void app.calls().then(setCalls).catch(() => {}); void app.leads().then(setLeads).catch(() => {}) }, [])
+  const [inb, setInb] = useState<InboundSummary | null>(null)
+  const [out, setOut] = useState<Metrics | null>(null)
+  const [leads, setLeads] = useState<Lead[] | null>(null)
+  const [p, setP] = useState<BusinessProfile | null>(null)
+  const [services, setServices] = useState<ServiceRec[] | null>(null)
+  const [numbers, setNumbers] = useState<BusinessNumber[] | null>(null)
+  const [agents, setAgents] = useState<AgentRec[] | null>(null)
+  useEffect(() => {
+    const quiet = () => {}
+    void app.inboundSummary('30d').then(setInb).catch(quiet)
+    void app.metrics('30d', 'outbound').then(setOut).catch(quiet)
+    void app.leads().then(setLeads).catch(quiet)
+    void app.business().then(setP).catch(quiet)
+    void app.services().then(setServices).catch(quiet)
+    void app.numbers().then(setNumbers).catch(quiet)
+    void app.agents().then(setAgents).catch(quiet)
+  }, [])
 
-  const pipeline = leads.filter((l) => !['Won', 'Lost'].includes(l.stage)).reduce((s, l) => s + l.value, 0)
-  const max = Math.max(1, ...(m?.daily.map((d) => d.calls) ?? [1]))
-  const stats = [
-    ['Calls', m?.totalCalls ?? '–'], ['Connected', m?.connected ?? '–'], ['Qualified', m?.qualified ?? '–'],
-    ['Booked', m?.booked ?? '–'], ['Conversion', m ? `${m.conversionRate}%` : '–'], ['Avg. length', m ? fmtDur(m.avgDurationSec) : '–'],
-  ]
+  const steps = setupSteps({ p, services, numbers, agents: agents ?? [] })
+  const done = steps.filter((s) => s.done).length
+  const next = steps.find((s) => !s.done)
+  const live = numbers?.find((n) => n.active && n.agent_id)
+  const openLeads = leads?.filter((l) => !['Won', 'Lost'].includes(l.stage)).length
+  const v = (x: number | undefined) => (x === undefined ? '–' : x)
 
   return (
-    <Page title={`Hello, ${user?.name?.split(' ')[0] ?? 'there'}`} lead="Here is how your AI agents are doing."
-      actions={<><Button to="/app/leads" variant="ghost" size="sm">Add leads</Button><Button to="/app/agents" size="sm">Test an agent</Button></>}>
-      <div className="flex gap-1 rounded-xl bg-mist p-1 text-[13.5px] w-fit" role="tablist" aria-label="Date range">
-        {['7d', '30d', '90d'].map((r) => (
-          <button key={r} role="tab" aria-selected={range === r} onClick={() => setRange(r)} className={range === r ? 'rounded-lg bg-white px-3 py-1.5 font-semibold shadow-sm' : 'px-3 py-1.5 text-mut'}>
-            {r === '7d' ? '7 days' : r === '30d' ? '30 days' : '90 days'}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {stats.map(([l, v]) => (
-          <Card key={l} className="p-4"><p className="text-[13px] text-mut">{l}</p><p className="mt-1 font-head text-[24px] font-semibold">{v}</p></Card>
-        ))}
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="p-5">
-          <p className="font-semibold">Call volume</p>
-          {m && m.daily.length ? (
-            <div className="mt-6 flex h-40 items-end gap-2">
-              {m.daily.map((d) => (
-                <div key={d.day} className="flex flex-1 flex-col items-center gap-2" title={`${d.day}: ${d.calls} calls, ${d.connected} connected`}>
-                  <div className="relative w-full max-w-10 rounded-t-md bg-ink/10" style={{ height: `${(d.calls / max) * 100}%` }}>
-                    <div className="absolute inset-x-0 bottom-0 rounded-t-md bg-ink" style={{ height: `${d.calls ? (d.connected / d.calls) * 100 : 0}%` }} />
-                  </div>
-                  <span className="truncate text-[11px] text-mut">{d.day.slice(5)}</span>
-                </div>
-              ))}
-            </div>
-          ) : <p className="mt-10 text-center text-[14px] text-mut">No calls in this period yet.</p>}
+    <Page title={`Hello, ${user?.name?.split(' ')[0] ?? 'there'}`} lead="Pulse runs two services for you. Pick one to work on. Numbers are for the last 30 days.">
+      {agents && !agents.length && (
+        <Card className="mb-5 flex flex-col gap-3 border-ink/20 p-5 sm:flex-row sm:items-center">
+          <div className="flex-1"><p className="font-semibold">Start by creating your AI agent</p><p className="text-[14px] text-mut">Both services use it: it answers your number and it calls your leads.</p></div>
+          <Button to="/app/agents/new" size="sm">Create an agent</Button>
         </Card>
-        <Card className="p-5">
-          <p className="font-semibold">Pipeline</p>
-          <p className="mt-1 text-[13px] text-mut">Open leads and their value</p>
-          <p className="mt-4 font-head text-[30px] font-semibold">₹{pipeline.toLocaleString('en-IN')}</p>
-          <div className="mt-4 space-y-2">
-            {(['New', 'Contacted', 'Qualified', 'Meeting booked'] as const).map((s) => {
-              const n = leads.filter((l) => l.stage === s).length
-              return (
-                <div key={s} className="flex items-center gap-3 text-[14px]">
-                  <span className="w-32 text-mut">{s}</span>
-                  <div className="h-2 flex-1 rounded-full bg-mist"><div className="h-2 rounded-full bg-ink-2" style={{ width: `${leads.length ? (n / leads.length) * 100 : 0}%` }} /></div>
-                  <span className="w-6 text-right tabular-nums">{n}</span>
-                </div>
-              )
-            })}
-          </div>
-        </Card>
-      </div>
-
-      <Card className="mt-6">
-        <div className="flex items-center justify-between border-b border-hair px-5 py-4">
-          <p className="font-semibold">Recent calls</p>
-          <Link to="/app/calls" className="inline-flex items-center gap-1 text-[14px] font-medium text-ink-2">All calls <ArrowRight className="size-4" /></Link>
-        </div>
-        {calls.length ? calls.slice(0, 6).map((c) => (
-          <Link key={c.id} to={`/app/calls/${c.id}`} className="flex items-center gap-4 border-b border-hair px-5 py-3.5 last:border-0 hover:bg-mist/60">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mist"><PhoneCall className="size-4 text-ink-2" /></span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14.5px] font-medium">{c.lead_name || c.contact_name || c.to_number}</p>
-              <p className="truncate text-[13px] text-mut">{c.agent_name} · {fmtWhen(c.created_at)}</p>
+      )}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Service icon={PhoneIncoming} title="Incoming calls" to="/app/inbound"
+          text="Customers call your business number. Your agent answers from your business info, books appointments and passes on what needs you."
+          status={live ? `Answering ${live.number}` : numbers?.length ? 'Number connected, no agent chosen' : 'No business number yet'} ok={Boolean(live)}
+          stats={[['Calls', v(inb?.totalCalls)], ['Appointments', v(inb?.newBookings)], ['To follow up', v(inb?.openRequests)]]}
+          footer={done < 6 ? (
+            <div>
+              <div className="flex items-center justify-between text-[13px]"><span className="text-mut">Setup {done} of 6</span>{next && <Link to={`/app/inbound/setup#${next.id}`} className="font-medium text-ink-2 underline underline-offset-2">Next: {next.title}</Link>}</div>
+              <div className="mt-2 h-1.5 rounded-full bg-mist"><div className="h-1.5 rounded-full bg-ok" style={{ width: `${(done / 6) * 100}%` }} /></div>
             </div>
-            {c.outcome ? <Pill tone={outcomeTone(c.outcome)}>{c.outcome}</Pill> : <span className="text-[13px] text-mut">{c.status}</span>}
-          </Link>
-        )) : (
-          <div className="grid gap-3 p-5 sm:grid-cols-3">
-            {[[Bot, 'Set up your agent', 'Give it a goal and your knowledge.', '/app/agents'], [Users, 'Add your leads', 'Type them in or import a CSV.', '/app/leads'], [PhoneCall, 'Make a test call', 'Talk to your agent in the browser.', '/app/agents']].map(([I, t, d, to]) => {
-              const Icon = I as typeof Bot
-              return (
-                <Link key={t as string} to={to as string} className="rounded-xl border border-line p-4 hover:border-ink/30">
-                  <Icon className="size-5 text-ink-2" /><p className="mt-3 font-semibold">{t as string}</p><p className="mt-1 text-[13.5px] text-mut">{d as string}</p>
-                </Link>
-              )
-            })}
-          </div>
-        )}
-      </Card>
+          ) : <p className="flex items-center gap-1.5 text-[13px] text-ok"><Check className="size-4" />Setup complete</p>}
+          actions={<><Button to="/app/inbound" size="sm">Open incoming calls</Button>{done < 6 && <Button to="/app/inbound/setup" variant="ghost" size="sm">Continue setup</Button>}</>} />
+
+        <Service icon={PhoneOutgoing} title="Outgoing calls" to="/app/outbound"
+          text="Your agent calls your leads and contact lists, qualifies them and books meetings. Results land in your leads."
+          status={openLeads ? `${openLeads} open lead${openLeads === 1 ? '' : 's'}` : leads ? 'No leads yet' : '–'} ok={Boolean(openLeads)}
+          stats={[['Calls', v(out?.totalCalls)], ['Connected', v(out?.connected)], ['Booked', v(out?.booked)]]}
+          footer={<p className="text-[13px] text-mut">{leads?.length ? 'Call a lead from Leads, or a whole list from Campaigns.' : 'Add leads by hand or import a CSV to start calling.'}</p>}
+          actions={<><Button to="/app/outbound" size="sm">Open outgoing calls</Button><Button to={leads?.length ? '/app/campaigns' : '/app/leads'} variant="ghost" size="sm">{leads?.length ? 'Start a campaign' : 'Add leads'}</Button></>} />
+      </div>
     </Page>
+  )
+}
+
+function Service({ icon: Icon, title, to, text, status, ok, stats, footer, actions }: {
+  icon: typeof PhoneIncoming; title: string; to: string; text: string; status: string; ok: boolean
+  stats: [string, string | number][]; footer: ReactNode; actions: ReactNode
+}) {
+  return (
+    <Card className="flex flex-col p-6">
+      <div className="flex items-start gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-white"><Icon className="size-5" /></span>
+        <div className="min-w-0 flex-1">
+          <Link to={to} className="group inline-flex items-center gap-1.5"><h2 className="font-head text-[20px] font-semibold">{title}</h2><ArrowRight className="size-4 text-mut transition group-hover:translate-x-0.5" /></Link>
+          <p className={cx('mt-0.5 flex items-center gap-1.5 text-[13px]', ok ? 'text-ok' : 'text-mut')}><span className={cx('size-1.5 rounded-full', ok ? 'bg-ok' : 'bg-line')} />{status}</p>
+        </div>
+      </div>
+      <p className="mt-3 text-[14px] leading-relaxed text-mut">{text}</p>
+      <dl className="mt-5 grid grid-cols-3 gap-3">
+        {stats.map(([l, n]) => <div key={l} className="rounded-xl bg-mist px-3 py-2.5"><dt className="text-[12.5px] text-mut">{l}</dt><dd className="font-head text-[22px] font-semibold tabular-nums">{n}</dd></div>)}
+      </dl>
+      <div className="mt-5 flex-1">{footer}</div>
+      <div className="mt-5 flex flex-wrap gap-2">{actions}</div>
+    </Card>
   )
 }

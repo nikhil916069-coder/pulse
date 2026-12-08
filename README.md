@@ -15,7 +15,7 @@ and log every call with its recording, transcript and summary.
 browser / phone ──https──▶ Cloudflare tunnel ──▶ pulse-server :8787
                                                    ├─ website (pulse-site/dist)
                                                    ├─ /api, /api/admin
-                                                   └─ /twilio, /exotel  (call webhooks + live audio)
+                                                   └─ /twilio, /exotel  (outgoing + incoming call webhooks, live audio)
 pulse-server ──▶ Sarvam AI · Gemini Live · Twilio · Exotel   (keys stay on the server)
 ```
 
@@ -24,7 +24,9 @@ Each agent runs on exactly one voice engine, never mixed:
 - **Sarvam:** Sarvam speech-to-text, Sarvam 105B and the Bulbul voice
 - **Gemini Live:** Gemini hears and speaks directly
 
-Phone calls go out through Twilio or Exotel. Adding another calling platform means one entry in
+Phone calls go out through Twilio or Exotel, and customers can ring a business's own number: its agent answers
+from the business's knowledge base, books appointments, records complaints and hands over to a person when needed
+(see [`pulse-server/INBOUND.md`](pulse-server/INBOUND.md)). Adding another calling platform means one entry in
 `pulse-server/src/lib/telephony.ts`.
 
 ## Run it locally

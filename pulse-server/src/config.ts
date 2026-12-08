@@ -35,6 +35,12 @@ export const config = {
   /** Which phone provider places real calls: 'auto' (Exotel if configured, else Twilio), 'exotel' or 'twilio'. */
   voiceProvider: env('VOICE_PROVIDER', 'auto').toLowerCase(),
 
+  plivo: {
+    authId: env('PLIVO_AUTH_ID'),
+    authToken: env('PLIVO_AUTH_TOKEN'),
+    /** The Plivo number used as caller ID, in international format (+91…). */
+    number: env('PLIVO_NUMBER'),
+  },
   exotel: {
     accountSid: env('EXOTEL_ACCOUNT_SID'),
     apiKey: env('EXOTEL_API_KEY'),
@@ -61,10 +67,26 @@ export const config = {
     language: env('SARVAM_LANGUAGE', 'en-IN'),
     ttsModel: env('SARVAM_TTS_MODEL', 'bulbul:v3'),
     sttModel: env('SARVAM_STT_MODEL', 'saarika:v2.5'),
-    pace: Number(env('SARVAM_PACE', '1.05')),
+    pace: Number(env('SARVAM_PACE', env('AGENT_SPEED', '1.15'))),
     /** Language model for the live agent: Sarvam's chat model answers fastest. Set LIVE_LLM=gemini to use Gemini instead. */
     chatModel: env('SARVAM_CHAT_MODEL', 'sarvam-105b'),
     liveLlm: env('LIVE_LLM', 'sarvam').toLowerCase(),
+  },
+  /** Cartesia Managed Agents: Cartesia listens (Ink), thinks (its managed model) and speaks (Sonic) in one connection. */
+  /** Deepgram Voice Agent: Deepgram listens, a Deepgram-managed model thinks, Aura speaks, in one connection. */
+  deepgram: {
+    apiKey: env('DEEPGRAM_API_KEY'),
+    speed: Number(env('DEEPGRAM_SPEED', env('AGENT_SPEED', '1.15'))),
+    listenModel: env('DEEPGRAM_LISTEN_MODEL', 'nova-3'),
+    thinkProvider: env('DEEPGRAM_THINK_PROVIDER', 'open_ai'),
+    thinkModel: env('DEEPGRAM_THINK_MODEL', 'gpt-4o-mini'),
+    voice: env('DEEPGRAM_VOICE', ''),
+  },
+  cartesia: {
+    apiKey: env('CARTESIA_API_KEY'),
+    speed: Number(env('CARTESIA_SPEED', env('AGENT_SPEED', '1.15'))),
+    model: env('CARTESIA_MODEL', 'gpt-5.4-mini'),
+    voice: env('CARTESIA_VOICE', ''),
   },
   /** Voice engine for streamed calls: 'auto' (Sarvam if its key is set, else Gemini Live), 'sarvam' or 'gemini-live'. */
   voiceEngine: env('VOICE_ENGINE', 'auto').toLowerCase(),
@@ -79,6 +101,18 @@ export const config = {
     secret: env('OUTBOUND_WEBHOOK_SECRET'),
   },
 
+  /** Integration Hub: platform-level OAuth apps. Each user's own credentials live encrypted in the database, never here. */
+  integrations: {
+    googleClientId: env('GOOGLE_CLIENT_ID'),
+    googleClientSecret: env('GOOGLE_CLIENT_SECRET'),
+    /** Defaults to <PUBLIC_URL>/oauth/google/callback. Must be listed in the Google Cloud OAuth client exactly. */
+    googleRedirectUri: env('GOOGLE_REDIRECT_URI'),
+    salesforceClientId: env('SALESFORCE_CLIENT_ID'),
+    salesforceClientSecret: env('SALESFORCE_CLIENT_SECRET'),
+    salesforceLoginUrl: env('SALESFORCE_LOGIN_URL', 'https://login.salesforce.com').replace(/\/$/, ''),
+    salesforceRedirectUri: env('SALESFORCE_REDIRECT_URI'),
+  },
+
   calling: {
     startHour: Number(env('CALLING_START_HOUR', '10')),
     endHour: Number(env('CALLING_END_HOUR', '19')),
@@ -91,7 +125,10 @@ export const config = {
 export const features = {
   claude: () => Boolean(config.anthropic.apiKey),
   gemini: () => Boolean(config.gemini.apiKey),
+  cartesia: () => Boolean(config.cartesia.apiKey),
+  deepgram: () => Boolean(config.deepgram.apiKey),
   twilio: () => Boolean(config.twilio.accountSid && config.twilio.authToken && config.twilio.fromNumber),
+  plivo: () => Boolean(config.plivo.authId && config.plivo.authToken && config.plivo.number),
   exotel: () => Boolean(config.exotel.accountSid && config.exotel.apiKey && config.exotel.apiToken && config.exotel.callerId && config.exotel.appId),
   whatsapp: () => Boolean(config.whatsapp.token && config.whatsapp.phoneNumberId),
   webhook: () => Boolean(config.webhook.url),
@@ -114,9 +151,10 @@ export function aiProvider(): 'gemini' | 'claude' | 'none' {
 }
 
 /** Which provider places real calls right now. */
-export function voiceProvider(): 'exotel' | 'twilio' | 'simulation' {
+export function voiceProvider(): 'exotel' | 'twilio' | 'plivo' | 'simulation' {
   const want = config.voiceProvider
+  if (want === 'plivo') return features.plivo() ? 'plivo' : 'simulation'
   if (want === 'exotel') return features.exotel() ? 'exotel' : 'simulation'
   if (want === 'twilio') return features.twilio() ? 'twilio' : 'simulation'
-  return features.exotel() ? 'exotel' : features.twilio() ? 'twilio' : 'simulation'
+  return features.exotel() ? 'exotel' : features.twilio() ? 'twilio' : features.plivo() ? 'plivo' : 'simulation'
 }

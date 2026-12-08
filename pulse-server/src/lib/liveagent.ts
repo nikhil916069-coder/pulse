@@ -15,7 +15,10 @@ import type { Turn } from './claude.ts'
 import { createRecorder } from './recorder.ts'
 import { addUsage, tokens } from './usage.ts'
 import { q } from '../db.ts'
+import { recordingReady } from '../integrations/events.ts'
 
+const END_TOKEN = /\[\s*END\s*\]/g
+type TurnState = { ended: boolean; said: string; transfer: boolean }
 const STT_URL = 'wss://api.sarvam.ai/speech-to-text-realtime/ws'
 const TTS_URL = 'wss://api.sarvam.ai/text-to-speech/ws'
 const SUPPORTED = new Set(['en-IN', 'hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'gu-IN', 'pa-IN', 'od-IN'])
@@ -29,14 +32,20 @@ export type LiveEvents = {
   onClear: () => void
   onTranscript?: (role: 'agent' | 'caller', text: string) => void
   onEnd: (why: string) => void
+  /** Hand the call to a person (inbound calls on a line that can transfer). Resolves once the phone line has taken over. */
+  onTransfer?: () => Promise<unknown> | void
 }
+/** Options every live engine takes. inbound: the caller rang the business; canTransfer: the line can hand the call to a person. */
+export type LiveOptions = { rate: 8000 | 16000; callId?: string; maxSeconds?: number; inbound?: boolean; canTransfer?: boolean } & LiveEvents
 
 /** Sarvam voice agent: Sarvam speech-to-text, Sarvam 105B for replies, Sarvam Bulbul voice. Sarvam only, nothing else. */
-export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; callId?: string; maxSeconds?: number } & LiveEvents) {
+export function startLiveAgent(agent: AgentRow, opts: LiveOptions) {
   const key = config.sarvam.apiKey
   const profile = agentProfile(agent)
-  const kit = agentKit(agent)
-  const prompt = kit.prompt
+  const kit = agentKit(agent, { inbound: opts.inbound, callId: opts.callId, canTransfer: opts.canTransfer })
+  // Sarvam ends a call with a text token (Gemini has an end_call tool instead).
+  const prompt = opts.inbound ? `${kit.prompt}
+- When the call is over, finish your goodbye with the exact token [END].` : kit.prompt
   const history: Turn[] = []
   const contents: GeminiContent[] = []   // the conversation turn by turn
   const msgs: ChatMsg[] = [{ role: 'system', content: prompt }]   // the same conversation for Sarvam's chat model
@@ -45,6 +54,8 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
   let closed = false
   let replyId = 0                 // bumps when a new reply starts or the caller interrupts; stale audio is dropped
   let speakingUntil = 0           // when the agent's queued audio finishes playing
+  // The opening line is always said in full: a "Hello?" as the person picks up must not cut it off.
+  let greeting = true
   let abort: AbortController | null = null
   let tts: WebSocket | null = null
   const t0 = new Map<number, number>()
@@ -81,11 +92,13 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
     try { m = JSON.parse(String(raw)) } catch { return }
     if (m.event === 'vad.speech_start') {
       warm()
-      if (Date.now() < speakingUntil || abort) interrupt()
+      if (!greeting && (Date.now() < speakingUntil || abort)) interrupt()
     } else if (m.event === 'transcript.final') {
       const text = String(m.text ?? m.transcript ?? '').trim()
       if (m.language && SUPPORTED.has(m.language)) language = m.language
-      if (text) void reply(text)
+      // During the opening line, what the person says ("Hello?") is noted, and the agent answers after the line ends.
+      if (text && greeting) record('caller', text)
+      else if (text) void reply(text)
     } else if (m.event === 'error') {
       console.warn('[live] speech-to-text error:', m.code, m.message)
       if (m.is_fatal) finish('speech service error')
@@ -136,16 +149,17 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
     })
     ws.send(JSON.stringify({ type: 'config', data: {
       language_code: language, speaker: voice, pace: config.sarvam.pace,
-      speech_sample_rate: opts.rate, output_audio_codec: 'linear16', min_buffer_size: 30, max_chunk_length: 150,
+      speech_sample_rate: opts.rate, output_audio_codec: 'linear16', min_buffer_size: 80, max_chunk_length: 250,
     } }))
-    let buf = ''
-    const send = (text: string) => { if (text.trim() && mine === replyId) { used.ttsChars += text.length; ws.send(JSON.stringify({ type: 'text', data: { text } })) } }
+    let buf = '', sentFirst = false
+    const send = (raw: string) => { const text = raw.replace(END_TOKEN, ''); if (text.trim() && mine === replyId) { used.ttsChars += text.length; ws.send(JSON.stringify({ type: 'text', data: { text } })) } }
     for await (const piece of pieces) {
       if (mine !== replyId) break
       buf += piece; full += piece
       // Hand over each finished sentence so speech starts before the whole reply is written.
-      const cut = Math.max(buf.lastIndexOf('. '), buf.lastIndexOf('? '), buf.lastIndexOf('! '), buf.lastIndexOf('। '), buf.lastIndexOf(', '))
-      if (cut > 12) { send(buf.slice(0, cut + 1)); buf = buf.slice(cut + 1) }
+      // Only whole sentences (never comma pieces), so the voice reads them in one smooth flow without gaps between words.
+      const cut = Math.max(buf.lastIndexOf('. '), buf.lastIndexOf('? '), buf.lastIndexOf('! '), buf.lastIndexOf('। '))
+      if (cut > (sentFirst ? 60 : 20)) { send(buf.slice(0, cut + 1)); buf = buf.slice(cut + 1); sentFirst = true }
     }
     send(buf)
     if (mine === replyId) ws.send(JSON.stringify({ type: 'flush' }))
@@ -158,12 +172,13 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
   const once = async function* (text: string) { yield text }
 
   /** One agent turn: streams text to the voice, runs any tool calls, and continues until the model is done. */
-  const runTool = (name: string, args: Record<string, unknown>) => {
-    const response = kit.runTool(name, args, opts.callId ?? null)
+  const runTool = async (name: string, args: Record<string, unknown>) => {
+    // Some tools look outside (for example the business's Google Calendar), so results may arrive asynchronously.
+    const response = await kit.runTool(name, args, opts.callId ?? null)
     console.log('[live] tool', name, response.error ? 'error' : 'ok')
     return response
   }
-  const emit = function* (text: string, state: { ended: boolean; said: string }) {
+  const emit = function* (text: string, state: TurnState) {
     if (text.includes('[END]')) state.ended = true
     const out = text.replace('[END]', '')
     state.said += out
@@ -171,7 +186,7 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
   }
 
   /** Sarvam's chat model (fastest). Falls back to Gemini if it fails before saying anything. */
-  const sarvamTurn = async function* (mine: number, signal: AbortSignal, state: { ended: boolean; said: string }) {
+  const sarvamTurn = async function* (mine: number, signal: AbortSignal, state: TurnState) {
     for (let round = 0; round < 4 && mine === replyId; round++) {
       let text = '', calls: { id: string; name: string; args: Record<string, unknown> }[] = []
       const estIn = tokens(chars(msgs) + chars(openAiTools))
@@ -184,13 +199,17 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
       addTok(used.sarvam, got, estIn, tokens(text.length + chars(calls)))
       if (!calls.length) return
       msgs.push({ role: 'assistant', content: text || null, tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) } })) })
-      for (const c of calls) msgs.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(runTool(c.name, c.args)) })
+      for (const c of calls) {
+        const result = await runTool(c.name, c.args)
+        if (result.transfer === true) state.transfer = true
+        msgs.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(result) })
+      }
       state.said += ' '
     }
   }
 
   // Sarvam engine: Sarvam's own chat model writes every reply. No other AI is ever used on a Sarvam call.
-  const agentTurn = (mine: number, signal: AbortSignal, state: { ended: boolean; said: string }) => sarvamTurn(mine, signal, state)
+  const agentTurn = (mine: number, signal: AbortSignal, state: TurnState) => sarvamTurn(mine, signal, state)
 
   const reply = async (callerText: string) => {
     const mine = ++replyId
@@ -198,16 +217,20 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
     t0.set(mine, Date.now())
     abort?.abort()
     abort = new AbortController()
-    const state = { ended: false, said: '' }
+    const state: TurnState = { ended: false, said: '', transfer: false }
     const before = contents.length
     try {
       await speak(mine, agentTurn(mine, abort.signal, state))
       if (mine !== replyId) return
-      const said = state.said.replace(/\s+/g, ' ').trim()
+      // The end token can arrive split across streamed pieces, so check the whole reply too.
+      if (/\[\s*END\s*\]/.test(state.said)) state.ended = true
+      const said = state.said.replace(END_TOKEN, '').replace(/\s+/g, ' ').trim()
       // Keep the tool exchange in context, then record what was spoken.
       if (said) { history.push({ role: 'agent', text: said }); contents.push({ role: 'model', parts: [{ text: said }] }); msgs.push({ role: 'assistant', content: said }); if (opts.callId) appendTurn(opts.callId, { role: 'agent', text: said }); opts.onTranscript?.('agent', said) }
       abort = null
-      if (state.ended) setTimeout(() => finish('agent ended the call'), Math.max(0, speakingUntil - Date.now()) + 600)
+      const afterSpeech = Math.max(0, speakingUntil - Date.now())
+      if (state.transfer) setTimeout(() => { void Promise.resolve(opts.onTransfer?.()).catch(() => {}).finally(() => finish('transferred to a person')) }, afterSpeech + 400)
+      else if (state.ended) setTimeout(() => finish('agent ended the call'), afterSpeech + 600)
     } catch (e) {
       if (mine === replyId && (e as Error).name !== 'AbortError') console.warn('[live] reply failed:', (e as Error).message)
       if (contents.length > before && contents.at(-1)?.role === 'model' && !said(contents.at(-1))) contents.length = before
@@ -240,18 +263,22 @@ export function startLiveAgent(agent: AgentRow, opts: { rate: 8000 | 16000; call
       addUsage({ callId: c, kind: 'llm', provider: 'sarvam', units: used.sarvam.in, unitsOut: used.sarvam.out, exact: used.sarvam.exact })
       q.run("UPDATE calls SET engines = 'sarvam' WHERE id = ?", c)
     }
-    try { if (rec && opts.callId && rec.save(opts.callId)) q.run('UPDATE calls SET recording = 1 WHERE id = ?', opts.callId) } catch (e) { console.warn('[live] could not save recording:', (e as Error).message) }
+    try { if (rec && opts.callId && rec.save(opts.callId)) { q.run('UPDATE calls SET recording = 1 WHERE id = ?', opts.callId); recordingReady(opts.callId) } } catch (e) { console.warn('[live] could not save recording:', (e as Error).message) }
     opts.onEnd(why)
   }
   const limit = setTimeout(() => finish('time limit'), (opts.maxSeconds ?? config.geminiLive.maxCallSeconds) * 1000)
 
   // Open with the greeting straight away (no AI step needed).
-  const greeting = greetingFor(agent, profile.business)
+  const opening = kit.greeting
   void (async () => {
     const mine = replyId
     t0.set(mine, Date.now())
-    try { await speak(mine, once(greeting)); if (mine === replyId) record('agent', greeting) }
+    // Recorded first, so the agent always knows exactly what it opened with.
+    record('agent', opening)
+    try { await speak(mine, once(opening)) }
     catch (e) { console.warn('[live] greeting failed:', (e as Error).message) }
+    // Let the line finish playing on the phone before the person can interrupt.
+    setTimeout(() => { greeting = false }, Math.max(0, speakingUntil - Date.now()))
   })()
 
   return {

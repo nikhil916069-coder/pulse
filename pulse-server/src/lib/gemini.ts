@@ -107,3 +107,13 @@ export async function geminiSummary(agent: AgentProfile, transcript: Turn[]): Pr
   }, undefined, (u) => { usage = u })
   return { ...(JSON.parse(text) as CallSummary), usage }
 }
+
+/** One JSON answer from Gemini (used for incoming-call summaries of Gemini agents). */
+export async function geminiJson(system: string, user: string, schema: Record<string, unknown>, onUsage?: (u: { in: number; out: number; exact: boolean }) => void) {
+  const text = await generate({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts: [{ text: user }] }],
+    generationConfig: { maxOutputTokens: 800, responseMimeType: 'application/json', responseSchema: schema },
+  }, undefined, onUsage)
+  return JSON.parse(text) as Record<string, unknown>
+}

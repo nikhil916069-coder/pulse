@@ -40,7 +40,7 @@ export function useLiveAgent() {
     setStatus((cur) => (cur === 'error' ? cur : next))
   }, [])
 
-  const start = useCallback(async (agentId?: string, test?: { token: string }) => {
+  const start = useCallback(async (agentId?: string, test?: { token: string; inbound?: boolean }) => {
     if (!API_URL) { setError('The live demo needs the backend running.'); setStatus('error'); return }
     setError(''); setLines([]); setCallId(null); setStatus('connecting')
     try {
@@ -50,7 +50,7 @@ export function useLiveAgent() {
       const mic = new AudioWorkletNode(ctx, 'mic')
       ctx.createMediaStreamSource(stream).connect(mic)
       const ws = new WebSocket(test ? `${WS_URL}?mode=test` : agentId ? `${WS_URL}?agent=${encodeURIComponent(agentId)}` : WS_URL)
-      if (test) ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: test.token, agent: agentId }))
+      if (test) ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: test.token, agent: agentId, inbound: test.inbound === true }))
       ws.binaryType = 'arraybuffer'
       r.current = { ws, ctx, stream, playAt: 0, sources: [] }
 
@@ -80,7 +80,7 @@ export function useLiveAgent() {
         else if (m.type === 'clear') { s.sources.forEach((x) => { try { x.stop() } catch { /* done */ } }); s.sources = []; s.playAt = 0; setSpeaking(false) }
         else if (m.type === 'end') { if (/not set up|Sign in|not found/.test(m.reason ?? '')) { setError(m.reason); setStatus('error') } }
       }
-      ws.onerror = () => { setError('Could not reach the voice server. Check that it is running.'); setStatus('error') }
+      ws.onerror = () => { setError('Could not reach the voice server. If Pulse was restarted, its web address changed: open the new address, or reload this page.'); setStatus('error') }
       ws.onclose = () => stop('ended')
     } catch (e) {
       setError((e as Error).name === 'NotAllowedError' ? 'Allow microphone access to talk to the agent.' : 'Could not start the microphone.')

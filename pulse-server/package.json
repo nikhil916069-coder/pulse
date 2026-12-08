@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/index.ts",
     "start": "node --env-file-if-exists=.env src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:integrations": "node tests/integrations.test.ts",
+    "plivo": "node --env-file-if-exists=.env scripts/plivo.ts"
   },
   "engines": {
     "node": ">=24"

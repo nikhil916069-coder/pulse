@@ -6,7 +6,7 @@ const COLS: { title: string; links: [string, string][] }[] = [
   { title: 'Product', links: [['Platform overview', '/product'], ['AI voice agents', '/voice-agents'], ['Campaigns', '/campaigns'], ['Pricing', '/pricing']] },
   { title: 'Solutions', links: [['Lead qualification', '/product#automations'], ['Appointment booking', '/product#automations'], ['Inbound reception', '/voice-agents'], ['Integrations', '/integrations']] },
   { title: 'Industries', links: INDUSTRIES.slice(0, 3).map((i) => [i.name, `/industries/${i.slug}`] as [string, string]).concat([['All industries', '/industries']]) },
-  { title: 'Resources', links: [['Documentation', '/docs'], ['Contact', '/contact'], ['Privacy policy', '/privacy'], ['Terms of service', '/terms']] },
+  { title: 'Resources', links: [['Contact', '/contact'], ['Privacy policy', '/privacy'], ['Terms of service', '/terms']] },
 ]
 
 const SOCIAL = [

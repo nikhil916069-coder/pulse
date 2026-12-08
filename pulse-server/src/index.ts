@@ -8,10 +8,18 @@ import { api } from './routes/api.ts'
 import { admin } from './routes/admin.ts'
 import { twilio } from './routes/twilio.ts'
 import { exotel } from './routes/exotel.ts'
+import { plivo } from './routes/plivo.ts'
 import { attachVoiceBridge } from './lib/voicebridge.ts'
 import { getClip } from './lib/sarvam.ts'
 import { HttpError } from './lib/http.ts'
 import { startDialler } from './lib/calls.ts'
+// Integration Hub: each module registers its automations on the event bus when imported.
+import './integrations/google.ts'
+import './integrations/whatsapp.ts'
+import './integrations/crm.ts'
+import { startIntegrationJobs } from './integrations/events.ts'
+import { v1 } from './integrations/restapi.ts'
+import { hooks } from './routes/hooks.ts'
 
 assertConfig()
 // Log and keep serving instead of exiting on one bad request (calls in progress stay up).
@@ -44,6 +52,12 @@ app.get('/audio/:file', (req, res) => {
 })
 app.use('/twilio', express.urlencoded({ extended: false }), twilio)
 app.use('/exotel', express.json(), express.urlencoded({ extended: false }), exotel)
+app.use('/plivo', (req, res, next) => { res.on('finish', () => console.log('[plivo]', req.method, req.originalUrl.split('?')[0], '->', res.statusCode)); next() })
+app.use('/plivo', express.json(), express.urlencoded({ extended: false }), plivo)
+// OAuth callbacks and provider webhooks (verified by state / signature, not by a Pulse sign-in).
+app.use(hooks)
+// Public REST API for the user's own systems: API-key auth, no browser CORS (server-to-server).
+app.use('/v1', express.json({ limit: '100kb' }), v1)
 app.use('/api/admin', cors({ origin: config.corsOrigins }), express.json({ limit: '1mb' }), admin)
 app.use('/api', cors({ origin: config.corsOrigins }), express.json({ limit: '2mb' }), api)
 // The built website (pulse-site/dist), so one public URL serves the site, the API and the voice socket.
@@ -51,7 +65,7 @@ const SITE_DIR = resolve(process.env.SITE_DIR || '../pulse-site/dist')
 if (existsSync(resolve(SITE_DIR, 'index.html'))) {
   app.use(express.static(SITE_DIR, { index: false, maxAge: '1h', setHeaders: (res, file) => { if (file.includes(`${'assets'}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable') } }))
   // Single-page app: any other GET that is not an API or webhook path gets index.html.
-  app.get(/^\/(?!api\/|twilio\/|exotel\/|audio\/|agent\/).*/, (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(resolve(SITE_DIR, 'index.html')) })
+  app.get(/^\/(?!api\/|twilio\/|exotel\/|plivo\/|audio\/|agent\/|v1\/|hooks\/|oauth\/).*/, (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(resolve(SITE_DIR, 'index.html')) })
   console.log('Serving website from', SITE_DIR)
 }
 app.use((_req, res) => res.status(404).json({ error: 'Not found.' }))
@@ -66,5 +80,6 @@ const server = app.listen(config.port, () => {
   console.log(`Pulse API on http://localhost:${config.port}`)
   console.log(`  AI: ${aiProvider() === 'none' ? 'off (set GEMINI_API_KEY or ANTHROPIC_API_KEY)' : aiProvider()} · Calls: ${voiceProvider() === 'simulation' ? 'simulation (add Exotel or Twilio keys)' : voiceProvider()} · WhatsApp: ${features.whatsapp() ? 'on' : 'off'}`)
   startDialler()
+  startIntegrationJobs()
 })
 attachVoiceBridge(server)

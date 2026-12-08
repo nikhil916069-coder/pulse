@@ -45,3 +45,18 @@ export function streamUrl(callId: string) {
   const base = config.publicUrl.replace(/^http/, 'ws')
   return `${base}/exotel/stream?call=${encodeURIComponent(callId)}&t=${callToken(callId)}`
 }
+
+/** Exotel webhooks are not signed, so an incoming call is confirmed with Exotel's own API before the AI answers. */
+export async function lookupExotelCall(callSid: string): Promise<{ from: string; to: string; status: string; direction: string } | null> {
+  const { accountSid, apiKey, apiToken, subdomain } = config.exotel
+  if (!/^[A-Za-z0-9]{8,64}$/.test(callSid)) return null
+  const res = await fetch(`https://${subdomain}/v1/Accounts/${accountSid}/Calls/${callSid}.json`, {
+    headers: { Authorization: 'Basic ' + Buffer.from(`${apiKey}:${apiToken}`).toString('base64') },
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => null)
+  if (!res?.ok) return null
+  const data = await res.json().catch(() => ({})) as { Call?: { From?: string; To?: string; Status?: string; Direction?: string } }
+  return data.Call ? { from: data.Call.From ?? '', to: data.Call.To ?? '', status: data.Call.Status ?? '', direction: data.Call.Direction ?? '' } : null
+}
+/** Exotel writes Indian numbers as 0XXXXXXXXXX; this turns them into +91XXXXXXXXXX. */
+export const indianE164 = (v: string) => { const d = v.replace(/\D/g, ''); return d.length === 11 && d.startsWith('0') ? `+91${d.slice(1)}` : d.length === 10 ? `+91${d}` : d.length === 12 && d.startsWith('91') ? `+${d}` : v }

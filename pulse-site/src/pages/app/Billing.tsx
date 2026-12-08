@@ -49,16 +49,17 @@ export default function Billing() {
 
           <h2 className="mt-10 text-[20px]">Plans</h2>
           {open && <p className="mt-2 text-[14px] text-warn">You asked to move to {open.plan} on {fmtWhen(open.created_at)}. Our team will be in touch.</p>}
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {PLANS.map((p) => {
               const current = b.paid && b.user.subscription === p.id
               return (
                 <Card key={p.id} className={cx('flex flex-col p-5', p.highlighted && 'ring-2 ring-ink')}>
                   <p className="font-semibold">{p.name}</p>
-                  <p className="mt-2 font-head text-[26px] font-semibold">{p.monthly ? `₹${p.monthly.toLocaleString('en-IN')}` : 'Custom'}<span className="text-[13px] font-normal text-mut">{p.monthly ? ' / month' : ''}</span></p>
-                  <p className="text-[13px] text-mut">{p.includedMinutes}</p>
+                  {p.from && <p className="mt-2 text-[13px] text-mut">as low as</p>}
+                  <p className={cx('font-head text-[26px] font-semibold', !p.from && 'mt-2')}>₹{p.perMinute}<span className="text-[13px] font-normal text-mut"> / min</span></p>
+                  <p className="text-[13px] text-mut">{p.blurb}</p>
                   <ul className="mt-4 flex-1 space-y-1.5 text-[13.5px]">{p.features.slice(0, 5).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-ok" />{f}</li>)}</ul>
-                  <Button className="mt-5 w-full" variant={p.highlighted ? 'primary' : 'ghost'} disabled={current || Boolean(open)} onClick={() => request(p.id)}>{current ? 'Current plan' : p.monthly ? 'Request upgrade' : 'Talk to sales'}</Button>
+                  <Button className="mt-5 w-full" variant={p.highlighted ? 'primary' : 'ghost'} disabled={current || Boolean(open)} onClick={() => request(p.id)}>{current ? 'Current plan' : p.from ? 'Talk to sales' : 'Request this plan'}</Button>
                 </Card>
               )
             })}

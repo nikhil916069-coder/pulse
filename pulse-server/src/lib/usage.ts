@@ -18,6 +18,9 @@ export const RATES = {
   gemini_live_out_usd_per_1m: num('RATE_GEMINI_LIVE_OUT_USD_PER_1M', 12),  // Gemini Live native audio, US$ per 1M output tokens (audio)
   twilio_per_min: num('RATE_TWILIO_PER_MIN', 3.5),                     // phone line, ₹ per started minute
   exotel_per_min: num('RATE_EXOTEL_PER_MIN', 1.2),
+  plivo_per_min: num('RATE_PLIVO_PER_MIN', 0.75),
+  deepgram_agent_usd_per_min: num('RATE_DEEPGRAM_AGENT_USD_PER_MIN', 0.08), // Deepgram Voice Agent, US$ per minute
+  cartesia_agent_usd_per_min: num('RATE_CARTESIA_AGENT_USD_PER_MIN', 0.08), // Cartesia Managed Agent (voice + model), US$ per minute
 }
 export const RATE_LABELS: Record<keyof typeof RATES, string> = {
   sarvam_stt_per_min: 'Sarvam speech-to-text (₹ per minute)',
@@ -30,6 +33,9 @@ export const RATE_LABELS: Record<keyof typeof RATES, string> = {
   gemini_live_out_usd_per_1m: 'Gemini Live voice output (US$ per 1M tokens)',
   twilio_per_min: 'Twilio phone line (₹ per minute)',
   exotel_per_min: 'Exotel phone line (₹ per minute)',
+  plivo_per_min: 'Plivo phone line (₹ per minute)',
+  deepgram_agent_usd_per_min: 'Deepgram voice agent (US$ per minute)',
+  cartesia_agent_usd_per_min: 'Cartesia voice agent (US$ per minute)',
 }
 /** Credits bought from Sarvam so far (set SARVAM_CREDITS_BOUGHT in .env to see the balance left). */
 export const SARVAM_CREDITS_BOUGHT = num('SARVAM_CREDITS_BOUGHT', 0)
@@ -45,8 +51,10 @@ export function costOf(kind: UsageKind, provider: string, units: number, unitsOu
     if (provider === 'gemini') return ((units * RATES.gemini_in_usd_per_1m + unitsOut * RATES.gemini_out_usd_per_1m) / 1e6) * USD_INR
     return (units * RATES.sarvam_llm_in_per_1m + unitsOut * RATES.sarvam_llm_out_per_1m) / 1e6
   }
+  if (kind === 'live' && provider === 'deepgram') return (units / 60) * RATES.deepgram_agent_usd_per_min * USD_INR
+  if (kind === 'live' && provider === 'cartesia') return (units / 60) * RATES.cartesia_agent_usd_per_min * USD_INR
   if (kind === 'live') return ((units * RATES.gemini_live_in_usd_per_1m + unitsOut * RATES.gemini_live_out_usd_per_1m) / 1e6) * USD_INR
-  if (kind === 'telephony') return Math.ceil(units / 60) * (provider === 'exotel' ? RATES.exotel_per_min : RATES.twilio_per_min)
+  if (kind === 'telephony') return Math.ceil(units / 60) * (provider === 'exotel' ? RATES.exotel_per_min : provider === 'plivo' ? RATES.plivo_per_min : RATES.twilio_per_min)
   return 0
 }
 

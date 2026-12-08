@@ -36,7 +36,6 @@ export const NAV: NavGroup[] = [
   {
     label: 'Resources',
     items: [
-      { label: 'Documentation', to: '/docs', desc: 'API reference and guides' },
       { label: 'Contact', to: '/contact', desc: 'Talk to our team' },
       { label: 'Privacy policy', to: '/privacy' },
       { label: 'Terms of service', to: '/terms' },
@@ -67,36 +66,33 @@ export const VOICES: VoiceProfile[] = [
   { id: 'v-arjun', agentName: 'Arjun', role: 'Healthcare receptionist', language: 'Telugu', style: 'Gentle, reassuring', useCase: 'Books consultations, shares clinic timings and routes urgent calls.', color: '#D14343' },
 ]
 
-// Placeholder prices for layout only. Replace with your real pricing before launch.
+// Pay per connected call minute. No monthly fee and no bundle.
 export const PRICING: PricingPlan[] = [
-  { id: 'starter', name: 'Starter', blurb: 'For a single team trying AI calling.', monthly: 2999, includedMinutes: '500 minutes', perMinute: '₹6 / extra min', cta: 'Start free', features: ['1 AI agent', '2 languages', 'Instant lead calling', 'Call transcripts & summaries', 'Email support'] },
-  { id: 'pro', name: 'Professional', blurb: 'For growing teams running daily campaigns.', monthly: 9999, includedMinutes: '2,000 minutes', perMinute: '₹5 / extra min', highlighted: true, cta: 'Start free', features: ['5 AI agents', 'All languages', 'Bulk campaigns', 'Inbound number', 'CRM & calendar sync', 'WhatsApp follow-ups'] },
-  { id: 'business', name: 'Business', blurb: 'For multi-location operations.', monthly: 24999, includedMinutes: '6,000 minutes', perMinute: '₹4 / extra min', cta: 'Start free', features: ['20 AI agents', 'Human call transfer', 'Custom API actions', 'Role-based access', 'Priority support'] },
-  { id: 'enterprise', name: 'Enterprise', blurb: 'For high volume and custom compliance needs.', monthly: null, includedMinutes: 'Custom volume', perMinute: 'Volume pricing', cta: 'Talk to sales', features: ['Unlimited agents', 'Dedicated numbers', 'SSO & audit logs', 'Custom voice cloning', 'Dedicated success manager', 'SLA'] },
+  { id: 'standard', name: 'Standard', blurb: 'More expressive voices for everyday sales and support.', perMinute: 6, cta: 'Start free', features: ['Expressive AI voices', 'All Indian languages', 'Inbound and outbound calls', 'Bulk campaigns', 'Transcripts and summaries', 'Integrations, webhooks and API'] },
+  { id: 'premium', name: 'Premium', blurb: 'Our most lifelike voices, for calls where the voice is the brand.', perMinute: 7.8, highlighted: true, cta: 'Start free', features: ['Our most lifelike voices', 'Everything in Standard', 'Human call transfer', 'Priority support'] },
+  { id: 'custom', name: 'Custom', blurb: 'For high call volumes, with setup help from our team.', perMinute: 4, from: true, cta: 'Talk to sales', features: ['Volume pricing', 'Setup help from our team', 'Dedicated phone numbers', 'Custom voices and compliance', 'Dedicated success manager'] },
 ]
-export const YEARLY_DISCOUNT = 0.2
 
 export const COMPARISON: { feature: string; values: (string | boolean)[] }[] = [
-  { feature: 'AI agents', values: ['1', '5', '20', 'Unlimited'] },
-  { feature: 'Included minutes / month', values: ['500', '2,000', '6,000', 'Custom'] },
-  { feature: 'Languages', values: ['2', 'All', 'All', 'All + custom'] },
-  { feature: 'Bulk campaigns', values: [false, true, true, true] },
-  { feature: 'Inbound phone number', values: [false, true, true, true] },
-  { feature: 'CRM & calendar integrations', values: [false, true, true, true] },
-  { feature: 'Human call transfer', values: [false, false, true, true] },
-  { feature: 'Custom API actions', values: [false, false, true, true] },
-  { feature: 'SSO & audit logs', values: [false, false, false, true] },
+  { feature: 'Price per minute', values: ['₹6', '₹7.8', 'From ₹4'] },
+  { feature: 'Voices', values: ['Expressive', 'Most lifelike', 'Your choice'] },
+  { feature: 'Inbound and outbound calls', values: [true, true, true] },
+  { feature: 'Bulk campaigns', values: [true, true, true] },
+  { feature: 'Integrations, webhooks and API', values: [true, true, true] },
+  { feature: 'Human call transfer', values: [false, true, true] },
+  { feature: 'Setup help from our team', values: [false, false, true] },
+  { feature: 'Dedicated numbers', values: [false, false, true] },
 ]
 
 export const FAQ: { q: string; a: string }[] = [
   { q: 'What is an AI voice agent?', a: 'Software that holds a natural phone conversation for your business. It listens, understands what the caller means, answers from the information you give it and takes actions such as booking a slot or updating your CRM.' },
   { q: 'How does automated calling work?', a: 'You add contacts from a CSV, your CRM or a website form, choose an agent and set calling hours. The agent dials, talks, logs the outcome and retries unanswered numbers according to your rules.' },
-  { q: 'Can I customise the AI voice?', a: 'Yes. Pick a Sarvam AI voice from the library, adjust speaking pace, and write the agent’s instructions in plain language. Custom brand voices are available on Enterprise.' },
+  { q: 'Can I customise the AI voice?', a: 'Yes. Pick a Sarvam AI voice from the library, adjust speaking pace, and write the agent’s instructions in plain language. Custom brand voices are available on the Custom plan.' },
   { q: 'Which languages are supported?', a: 'English, Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, through Sarvam AI. Agents can switch language mid-call when the caller does.' },
   { q: 'Can AI book appointments?', a: 'Yes. Connect Google Calendar or your booking tool and the agent checks availability during the call, confirms a slot and sends a reminder.' },
-  { q: 'Can AI integrate with my CRM?', a: 'HubSpot, Salesforce, Zoho CRM and Google Sheets are supported, and anything else can connect through webhooks or the REST API.' },
-  { q: 'How is usage billed?', a: 'Each plan includes a monthly bundle of call minutes. Extra minutes are billed per minute at your plan’s rate, and unused minutes do not roll over.' },
-  { q: 'Is customer data secure?', a: 'Data is encrypted in transit and at rest, access is role-based, and recordings can be set to auto-delete. Enterprise adds SSO and audit logs.' },
+  { q: 'Can AI integrate with my CRM?', a: 'HubSpot, Salesforce, Zoho CRM and Google Sheets are supported, and more connections are added on request.' },
+  { q: 'How is usage billed?', a: 'Per connected call minute: ₹6 on Standard, ₹7.8 on Premium, and from ₹4 on Custom for high volumes. There is no monthly fee or bundle.' },
+  { q: 'Is customer data secure?', a: 'Data is encrypted in transit and at rest, access is role-based, and recordings can be set to auto-delete. The Custom plan adds compliance options on request.' },
   { q: 'Can I transfer calls to human employees?', a: 'Yes. Set rules like “caller asks for a manager” or “deal above ₹5 lakh” and the agent warm-transfers with a short summary for your team.' },
 ]
 
@@ -118,6 +114,4 @@ export const INTEGRATIONS = [
   { name: 'HubSpot', kind: 'CRM', desc: 'Create contacts, log calls and move deal stages.' },
   { name: 'Salesforce', kind: 'CRM', desc: 'Sync leads, activities and call outcomes.' },
   { name: 'Zoho CRM', kind: 'CRM', desc: 'Two-way sync of leads and call notes.' },
-  { name: 'Webhooks', kind: 'Developer', desc: 'Receive a signed event for every call and outcome.' },
-  { name: 'REST API', kind: 'Developer', desc: 'Create agents, start calls and fetch transcripts.' },
 ]

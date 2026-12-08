@@ -5,17 +5,17 @@ import { PricingTable } from '../components/sections/PricingTable'
 const BILLING = [
   { q: 'Is there a free trial?', a: 'Yes. Every self-serve plan starts with a trial so you can build an agent and place test calls before paying.' },
   { q: 'What counts as a minute?', a: 'Connected talk time, rounded up to the next full minute per call. Unanswered dials and busy signals are not charged.' },
-  { q: 'What happens if I use more than my included minutes?', a: 'Calls keep running and extra minutes are billed at your plan’s per-minute rate on the next invoice. You can set a monthly spending cap.' },
-  { q: 'Can I change plans later?', a: 'Upgrade at any time and the difference is prorated. Downgrades take effect at the start of the next billing cycle.' },
+  { q: 'Is there a monthly fee?', a: 'No. You pay only for connected call minutes at your plan’s rate: ₹6 on Standard, ₹7.8 on Premium.' },
+  { q: 'Can I change plans later?', a: 'Yes. The new per-minute rate applies to calls from the day you switch.' },
   { q: 'Do prices include GST?', a: 'Listed prices exclude GST, which is added at checkout. Invoices are GST-compliant.' },
-  { q: 'How does yearly billing work?', a: 'Pay for twelve months upfront at a discounted rate. Included minutes still reset each month.' },
+  { q: 'When does the Custom rate apply?', a: 'For high call volumes. Rates start at ₹4 a minute and our team helps you set up. Talk to sales for a quote.' },
 ]
 
 export default function Pricing() {
-  useSeo('Pricing', 'Simple plans with included call minutes. Start free and scale as your call volume grows.')
+  useSeo('Pricing', 'Pay per call minute: ₹6 Standard, ₹7.8 Premium, from ₹4 for high volumes.')
   return (
     <>
-      <PageHero title="Pricing that grows with your call volume" lead="Every plan includes a monthly bundle of minutes. Start free, and only pay for extra minutes when you use them." />
+      <PageHero title="Pricing that grows with your call volume" lead="One flat rate per connected call minute. Start free, and pay only for the minutes your agents talk." />
       <PricingTable showComparison />
       <section className="container-x grid gap-12 py-20 lg:grid-cols-[1fr_2fr]">
         <div>

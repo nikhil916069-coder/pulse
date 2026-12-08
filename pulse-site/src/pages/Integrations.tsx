@@ -3,7 +3,6 @@ import { PageHero, cx } from '../components/ui'
 import { useSeo } from '../hooks/useSeo'
 import { INTEGRATIONS } from '../config/site'
 import { IntegrationsMap } from '../components/sections/IntegrationsMap'
-import { DeveloperApi } from '../components/sections/DeveloperApi'
 
 export default function Integrations() {
   useSeo('Integrations', 'Connect Pulse to your CRM, calendar, WhatsApp and spreadsheets, or build on the API.')
@@ -33,7 +32,6 @@ export default function Integrations() {
           ))}
         </ul>
       </section>
-      <DeveloperApi />
     </>
   )
 }
